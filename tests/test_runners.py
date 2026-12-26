@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from vibecheck.models import Confidence
-from vibecheck.runners.base import run_tool
 from vibecheck.runners.bandit import BanditRunner, bandit_runner
+from vibecheck.runners.base import run_tool
 from vibecheck.runners.ruff import RuffRunner, ruff_runner
 
 SAMPLE_APP = Path(__file__).resolve().parents[1] / "samples" / "insecure_app"
