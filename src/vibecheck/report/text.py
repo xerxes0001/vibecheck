@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from rich import box
 from rich.console import Console
@@ -37,12 +37,36 @@ def _location(finding: Finding) -> str:
     return "unknown location"
 
 
+_STATUS_LABEL: dict[str, str] = {
+    "ran": "ran",
+    "missing": "not installed",
+    "failed": "could not run",
+    "skipped": "skipped",
+}
+
+
+def _render_checks(checks: Sequence[tuple[str, str, str]], console: Console) -> None:
+    """Say which checks ran and which did not, so a quiet result is honest."""
+    parts = []
+    for name, status, reason in checks:
+        label = _STATUS_LABEL.get(status, status)
+        if status == "ran":
+            parts.append(f"[dim]{name}:[/dim] {label}")
+            continue
+        text = f"[dim]{name}:[/dim] [yellow]{label}[/yellow]"
+        if reason:
+            text += f" [dim]({reason})[/dim]"
+        parts.append(text)
+    console.print("  ".join(parts))
+
+
 def render_report(
     findings: Sequence[Finding],
     *,
     console: Console | None = None,
     root: str | Path | None = None,
     detected: dict[str, list[str]] | None = None,
+    checks: Sequence[tuple[str, str, str]] | None = None,
 ) -> None:
     """Print a header, severity counts, and one block per finding."""
     console = console or Console()
@@ -80,21 +104,35 @@ def render_report(
         table.add_row(f"[{style}]{severity.value}[/{style}]", str(counts[severity]))
     console.print(table)
 
+    if checks is not None:
+        _render_checks(checks, console)
+
+    incomplete = [name for name, status, _ in (checks or []) if status != "ran"]
+
     if not findings:
-        console.print("[green]No findings. Nice work![/green]")
+        if incomplete:
+            console.print(
+                "[green]No findings from the checks that ran.[/green] "
+                f"[yellow]These did not run: {', '.join(incomplete)}.[/yellow]"
+            )
+        else:
+            console.print("[green]No findings. Nice work![/green]")
         console.print()
         return
 
     for number, finding in enumerate(findings, start=1):
         style = _SEVERITY_STYLE.get(finding.severity, "white")
         badge = f"[{style}]{finding.severity.value.upper()}[/{style}]"
-        title = f"{badge} #{number} · {finding.title}"
+        title = f"{badge} #{number}"
         body_lines = [
+            f"[bold]{finding.title}[/bold]",
             f"[bold]{_location(finding)}[/bold]",
-            f"[dim]tool:[/dim] {finding.tool}   [dim]rule:[/dim] {finding.rule}"
-            f"   [dim]confidence:[/dim] {finding.confidence.value}",
+            (
+                f"[dim]tool:[/dim] {finding.tool}   [dim]rule:[/dim] {finding.rule}"
+                f"   [dim]confidence:[/dim] {finding.confidence.value}"
+            ),
         ]
-        if finding.plain_explanation:
+        if finding.plain_explanation and finding.plain_explanation != finding.title:
             body_lines.append("")
             body_lines.append(finding.plain_explanation)
         if finding.what_could_happen:
