@@ -1,7 +1,8 @@
 # VibeCheck
 
 VibeCheck is a small command-line tool that runs friendly security and code-quality checks on
-vibe-coded projects.
+vibe-coded projects. You point it at a folder, and it writes a report that says what is broken,
+why it matters, and what to paste back into your AI to fix it.
 
 It is local and read-only: it reads your files, never imports or runs them, and installs nothing
 into your project.
@@ -11,15 +12,18 @@ into your project.
 ```bash
 pip install -e ".[dev]"
 vibecheck doctor
-vibecheck scan samples/insecure_app
 vibecheck scan samples/leaky_app
 python -m pytest tests -q
 ```
 
+`vibecheck scan <folder>` writes `vibecheck-report.html` in the folder you ran it from. Use
+`--out path/to/report.html` to put it somewhere else, and `--json` to also write `findings.json`.
+The report is never written inside the folder being scanned.
+
 ## Commands
 
-- `vibecheck doctor` checks your environment.
-- `vibecheck scan <path>` scans a project and reports what it finds.
+- `vibecheck doctor` checks which scanners are installed.
+- `vibecheck scan <path>` scans a project, prints a summary, and writes the HTML report.
 
 ## What it checks
 
@@ -37,6 +41,9 @@ Five external scanners do the work, each driven through one shared subprocess he
   `exec`, shell commands built from strings, TLS checking turned off, Django `mark_safe`, debug
   mode left on, `innerHTML`, and CORS open to every origin.
 
+When two scanners report the same hardcoded credential at the same line, `merge.py` keeps the
+secret finding and drops the duplicate, so one problem gets one card.
+
 ### Secrets are never printed in full
 
 Gitleaks reports where a secret is and which rule matched. The value itself is shown as a short
@@ -48,15 +55,27 @@ If a runner's binary is not installed it reports status `missing` instead of rai
 does not apply to the project, or cannot run safely, the report says so and names the check
 instead of claiming a clean result.
 
+## The report
+
+One self-contained HTML file, with its styles and its copy buttons inline, so it opens by
+double-clicking and needs no network.
+
+- Three counts at the top, in plain words: Fix now, Fix soon, Minor.
+- A checks table naming which scanners ran, which were skipped and why.
+- One card per problem: where it is, what is wrong, what could happen, and a **Copy fix prompt**
+  button that puts a ready-to-paste instruction on the clipboard.
+- A short glossary explaining any technical word that appears in the findings.
+- A footer saying plainly what the report cannot tell you.
+
+Everything taken from the scanned project is escaped before it reaches the page.
+
 Detection lists the languages, frameworks and manifest files it finds in `pyproject.toml`,
 `requirements.txt` and `package.json`, and falls back to file extensions when a project has no
 manifest.
 
-Output is a rich text report grouped by severity, with a count table, one card per finding, and a
-line naming which checks ran and which did not. There is no AI explanation layer, no HTML report
-and no JSON output yet.
+There is no AI explanation layer yet, so `--no-ai` does nothing.
 
-Requires Python 3.11 or newer. The suite has 28 tests and runs with pytest.
+Requires Python 3.11 or newer. The suite has 40 tests and runs with pytest.
 
 Two deliberately broken samples are included: `samples/insecure_app` for Python code problems and
 `samples/leaky_app` for leaked credentials and JavaScript risks. Both are handy for trying the
