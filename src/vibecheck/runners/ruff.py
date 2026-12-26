@@ -1,183 +1,200 @@
-"""Ruff runner: maps ``ruff check --output-format json`` diagnostics to findings."""
+"""Ruff runner: Python syntax and curated error-class findings only.
+
+Ruff is always invoked isolated (no project config, no gitignore trust, no
+project cache) with an explicit select list and JSON output. Raw diagnostic
+messages, fixes and URLs are discarded; snippets are read and masked by
+VibeCheck from the project files.
+"""
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
-from vibecheck.masking import mask_quoted_secrets
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, relative_path, run_tool
+from .. import proc
+from ..detect import ProjectInfo
+from ..models import CheckStatus
+from . import base
 
-# Explicit severities for well-known rules; everything else falls back to a
-# prefix-based heuristic in _severity_for_rule.
-_RULE_SEVERITY: dict[str, Severity] = {
-    "E722": Severity.MEDIUM,
-    "E999": Severity.HIGH,
-    "F821": Severity.HIGH,
-    "F822": Severity.HIGH,
-    "F823": Severity.HIGH,
-    "F811": Severity.MEDIUM,
-    "F401": Severity.LOW,
-    "F841": Severity.LOW,
-    "S101": Severity.LOW,
-    "S105": Severity.HIGH,
-    "S106": Severity.HIGH,
-    "S107": Severity.HIGH,
-    "S608": Severity.HIGH,
-}
+TOOL_ID = "ruff"
+RUFF_SELECT = "F401,F811,F821,F822,F823,F841,F601,F602,F631,F632,F633,F701,F702,F704,F706,F722,F901"
+RUFF_RULE_CODES: tuple[str, ...] = (*RUFF_SELECT.split(","), "invalid-syntax")
 
-# (plain explanation, what could happen) for rules we can explain plainly.
-_RULE_INFO: dict[str, tuple[str, str]] = {
-    "E722": (
-        (
-            "A bare `except:` catches every exception, including KeyboardInterrupt and "
-            "SystemExit, and silently hides real errors."
-        ),
-        "Bugs and failures can be swallowed silently, making problems hard to diagnose.",
-    ),
-    "E999": (
-        "The file has a syntax error and cannot be parsed reliably.",
-        "The module may fail to import or run at all.",
-    ),
-    "F401": (
-        "An imported name is never used.",
-        "Unused imports add noise and can mask leftover or unintended dependencies.",
-    ),
-    "F841": (
-        "A local variable is assigned a value but never used.",
-        "Dead assignments often signal a logic mistake or forgotten code path.",
-    ),
-    "F821": (
-        "A name is used before it is defined.",
-        "Code using this name will raise NameError at runtime.",
-    ),
-    "F811": (
-        "A name is redefined without being used in between.",
-        "The earlier definition is silently shadowed, which can hide bugs.",
-    ),
-    "S101": (
-        "An `assert` statement is used in application code.",
-        (
-            "Asserts are stripped when Python runs with optimisation and should not enforce "
-            "security or validation checks."
-        ),
-    ),
-    "S105": (
-        "A hardcoded password or secret string was found in source code.",
-        "Anyone with access to the code can read the secret and impersonate the app or user.",
-    ),
-    "S106": (
-        "A hardcoded password or secret was passed as a function argument.",
-        "Secrets in source code leak through version control and logs.",
-    ),
-    "S107": (
-        "A hardcoded password or secret was assigned to a default argument.",
-        "Secrets in source code leak through version control and logs.",
-    ),
-    "S608": (
-        "SQL is built with string formatting or an f-string instead of query parameters.",
-        "Untrusted input can change the query and expose or destroy data (SQL injection).",
-    ),
-}
+_CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*$")
 
 
-def _severity_for_rule(code: str, raw_severity: object = None) -> Severity:
-    """Derive a VibeCheck severity from a Ruff rule code."""
-    normalized = (code or "").upper()
-    if normalized in _RULE_SEVERITY:
-        return _RULE_SEVERITY[normalized]
-    if normalized.startswith("S"):
-        return Severity.HIGH
-    if normalized.startswith(("E9", "F82")):
-        return Severity.HIGH
-    if normalized.startswith("F"):
-        return Severity.MEDIUM
-    if normalized.startswith("B"):
-        return Severity.MEDIUM
-    if normalized.startswith(("E", "W", "I", "UP", "C4", "SIM", "RUF")):
-        return Severity.LOW
-    # Fall back to Ruff's own diagnostic level when the code is unfamiliar.
-    if str(raw_severity or "").lower() == "error":
-        return Severity.MEDIUM
-    return Severity.LOW
+def _failed(
+    reason_code: str,
+    reason: str,
+    version: str | None,
+    findings: list[base.RawFinding] | None = None,
+) -> base.RunnerOutcome:
+    return base.RunnerOutcome(
+        tool=TOOL_ID,
+        status=CheckStatus.FAILED,
+        reason_code=reason_code,
+        reason=reason,
+        raw_findings=list(findings or []),
+        version=version,
+    )
 
 
-def _explain_rule(code: str, message: str) -> tuple[str, str]:
-    if code in _RULE_INFO:
-        return _RULE_INFO[code]
-    explanation = f"Ruff rule {code} flagged this line: {message}"
-    return explanation, "If left unfixed, this can lead to bugs or security weaknesses."
-
-
-def _parse_ruff_output(root: str | Path, stdout: str) -> list[Finding]:
-    diagnostics = json.loads(stdout or "[]")
-    if not isinstance(diagnostics, list):
-        raise TypeError("unexpected ruff JSON output")
-
-    findings: list[Finding] = []
-    for diagnostic in diagnostics:
-        if not isinstance(diagnostic, dict):
-            continue
-        code = str(diagnostic.get("code") or "ruff")
-        message = mask_quoted_secrets(
-            str(diagnostic.get("message") or f"Ruff rule {code}")
+def run(project: ProjectInfo, sandbox: Path, *, offline: bool) -> base.RunnerOutcome:
+    """Run Ruff in isolated mode and return normalized raw findings."""
+    del offline
+    if not project.python_files:
+        return base.RunnerOutcome(
+            tool=TOOL_ID,
+            status=CheckStatus.NOT_APPLICABLE,
+            reason_code="no_python_files",
+            reason="No Python files were found in this project.",
         )
-        location = diagnostic.get("location") or {}
-        line = location.get("row") if isinstance(location, dict) else None
-        line_number = line if isinstance(line, int) else None
-        filename = relative_path(diagnostic.get("filename"), root)
-        explanation, impact = _explain_rule(code, message)
-        if filename and line_number is not None:
-            location_text = f"{filename}:{line_number}"
-        else:
-            location_text = filename or "unknown location"
 
-        findings.append(
-            Finding(
-                id=f"ruff:{code}:{filename or 'unknown'}:{line_number or 0}",
-                tool="ruff",
-                rule=code,
-                title=message,
-                severity=_severity_for_rule(code, diagnostic.get("severity")),
-                confidence=Confidence.HIGH,
-                file=filename,
-                line=line_number,
-                snippet="",
-                plain_explanation=explanation,
-                what_could_happen=impact,
-                fix_prompt=f"Fix Ruff rule {code} at {location_text}: {message}",
-            )
+    try:
+        ruff_exe = base.resolve_path_executable("ruff", project.root)
+    except Exception:
+        ruff_exe = None
+    if ruff_exe is None:
+        return base.RunnerOutcome(
+            tool=TOOL_ID,
+            status=CheckStatus.SKIPPED,
+            reason_code="tool_missing",
+            reason=(
+                "Ruff was not found on PATH. Install Ruff 0.17.8 in VibeCheck's Python environment."
+            ),
         )
-    return findings
 
-
-class RuffRunner:
-    """Run Ruff's linter and convert its JSON diagnostics into findings."""
-
-    name = "ruff"
-
-    def __init__(self, binary: str = "ruff", timeout: float = 60.0) -> None:
-        self.binary = binary
-        self.timeout = timeout
-
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        command = [
-            self.binary,
+    version = base.probe_version([str(ruff_exe), "--version"])
+    sandbox_path = Path(sandbox)
+    try:
+        env = base.sandbox_env(sandbox_path)
+        argv = [
+            str(ruff_exe),
             "check",
+            "--isolated",
+            "--no-cache",
+            "--cache-dir",
+            str(sandbox_path / "ruff-cache"),
+            "--no-respect-gitignore",
+            "--select",
+            RUFF_SELECT,
             "--output-format",
             "json",
-            "--no-cache",
-            str(root),
+            "--",
+            str(project.root),
         ]
-        return run_tool(
-            command,
-            lambda stdout: _parse_ruff_output(root, stdout),
-            timeout=self.timeout,
+        result = proc.run(argv, cwd=sandbox_path, timeout=60, env=env)
+    except (OSError, ValueError):
+        return _failed("tool_error", "Ruff could not be started.", version)
+    except Exception:
+        return _failed("tool_error", "Ruff could not be started.", version)
+
+    return _parse_result(project, result, version)
+
+
+def _parse_entry(project: ProjectInfo, item: object) -> base.RawFinding | None:
+    if not isinstance(item, dict):
+        return None
+    code = item.get("code")
+    if not isinstance(code, str) or not code or _CODE_RE.fullmatch(code) is None:
+        return None
+    filename = item.get("filename")
+    if not isinstance(filename, str) or not filename:
+        return None
+    rel_file = base.normalize_project_rel(filename, project.root)
+    if rel_file is None:
+        return None
+    location = item.get("location")
+    if not isinstance(location, dict):
+        return None
+    row = location.get("row")
+    if isinstance(row, bool) or not isinstance(row, int) or row < 1:
+        return None
+
+    end_line: int | None = None
+    end_location = item.get("end_location")
+    if isinstance(end_location, dict):
+        end_row = end_location.get("row")
+        if isinstance(end_row, int) and not isinstance(end_row, bool) and end_row >= row:
+            end_line = end_row
+
+    try:
+        return base.RawFinding(
+            tool=TOOL_ID,
+            rule=f"ruff/{code}",
+            file=rel_file,
+            line=row,
+            end_line=end_line,
+            snippet=base.read_snippet(project.root, rel_file, row),
         )
+    except (TypeError, ValueError):
+        return None
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
 
+def _parse_result(
+    project: ProjectInfo,
+    result: proc.ProcResult,
+    version: str | None,
+) -> base.RunnerOutcome:
+    findings: list[base.RawFinding] = []
+    invalid_json = False
+    malformed = False
+    payload_list: list[object] | None = None
 
-ruff_runner = RuffRunner()
+    if not result.stdout.strip():
+        invalid_json = True
+    else:
+        try:
+            payload = json.loads(result.stdout)
+        except (ValueError, TypeError):
+            invalid_json = True
+        else:
+            if isinstance(payload, list):
+                payload_list = payload
+            else:
+                invalid_json = True
+
+    if payload_list is not None:
+        for item in payload_list:
+            finding = _parse_entry(project, item)
+            if finding is None:
+                malformed = True
+            else:
+                findings.append(finding)
+
+    if result.timed_out:
+        return _failed("timeout", "Ruff did not finish in time.", version, findings)
+    if result.truncated:
+        return _failed(
+            "invalid_output",
+            "Ruff returned more output than VibeCheck can read safely.",
+            version,
+            findings,
+        )
+    if result.returncode not in (0, 1):
+        return _failed(
+            "unexpected_exit",
+            "Ruff ended with an unexpected error.",
+            version,
+            findings,
+        )
+    if invalid_json:
+        return _failed(
+            "invalid_output",
+            "Ruff returned output that VibeCheck could not read.",
+            version,
+        )
+    if malformed:
+        return _failed(
+            "malformed_output",
+            "Ruff returned some results that VibeCheck could not read.",
+            version,
+            findings,
+        )
+    return base.RunnerOutcome(
+        tool=TOOL_ID,
+        status=CheckStatus.RAN,
+        raw_findings=findings,
+        version=version,
+    )

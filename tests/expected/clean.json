@@ -1,0 +1,9 @@
+{
+  "sample": "clean",
+  "description": "Clean baseline sample with zero planted faults and zero expected findings. Any finding is treated as a false positive.",
+  "faults": [],
+  "planted": [],
+  "known_extras": [],
+  "false_alarm_policy": "any finding is a false positive",
+  "required_status": "ran"
+}

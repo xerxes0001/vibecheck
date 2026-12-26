@@ -2,121 +2,143 @@
 
 from __future__ import annotations
 
-import shutil
-from pathlib import Path
+import argparse
+import sys
+from collections.abc import Callable, Sequence
 
-import click
-from rich.console import Console
+from . import __version__
+from .errors import VibeCheckError
 
-from vibecheck import __version__
-from vibecheck.detect import detect
-from vibecheck.merge import dedupe_secrets
-from vibecheck.report import findings_as_json, render_html, render_report
-from vibecheck.runners import (
-    bandit_runner,
-    gitleaks_runner,
-    pip_audit_runner,
-    ruff_runner,
-    semgrep_runner,
-)
-
-SCANNERS = ("ruff", "bandit", "pip-audit", "semgrep", "gitleaks", "eslint", "npm")
-
-console = Console()
+__all__ = ["main"]
 
 
-def _is_inside(candidate: Path, folder: Path) -> bool:
-    """True when *candidate* sits inside *folder*."""
+def _cmd_scan(args: argparse.Namespace) -> int:
+    """Run a scan and print the terminal report."""
+    from .report.terminal import render_terminal
+    from .scan import run_scan
+
+    execution = run_scan(
+        args.folder,
+        offline=bool(args.offline),
+        no_ai=bool(args.no_ai),
+        json_output=bool(args.json),
+        output=args.output,
+        ollama_model=args.ollama_model,
+        verbose=bool(args.verbose),
+    )
+    report = render_terminal(
+        execution.result,
+        output_dir=execution.output_dir,
+        json_path=execution.json_path,
+    )
+    sys.stdout.write(report if report.endswith("\n") else report + "\n")
+    return 0
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    """Print the tool/environment status produced by the doctor module."""
+    # Imported lazily so --help/--version stay lightweight and independent.
+    from .tools import run_doctor
+
+    output = run_doctor(as_json=bool(args.json))
+    sys.stdout.write(output)
+    return 0
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="vibecheck",
+        description=(
+            "Plain-language static analysis reports for apps built with AI help. "
+            "Scans a project folder and writes a report outside it."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"vibecheck {__version__}",
+    )
+
+    subparsers = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+
+    scan_parser = subparsers.add_parser(
+        "scan",
+        help="scan a project folder and write a report outside it",
+        description=(
+            "Scan a project folder with static checks and print a plain-language "
+            "report outside the scanned folder."
+        ),
+    )
+    scan_parser.add_argument("folder", help="project folder to scan")
+    scan_parser.add_argument(
+        "--no-ai",
+        action="store_true",
+        help="skip optional local AI rewriting of explanations",
+    )
+    scan_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="also write findings.json in the output folder",
+    )
+    scan_parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="disable every internet-bound check (local Ollama remains available)",
+    )
+    scan_parser.add_argument(
+        "--output",
+        metavar="DIR",
+        help="write report files to DIR instead of a sibling folder",
+    )
+    scan_parser.add_argument(
+        "--ollama-model",
+        metavar="NAME",
+        help="use this local Ollama model for simpler explanations",
+    )
+    scan_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="show extra progress details while scanning",
+    )
+    scan_parser.set_defaults(handler=_cmd_scan)
+
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        help="show which scanners and tools are installed",
+        description=(
+            "Check for installed external scanners, Node.js/npm, and optional local "
+            "Ollama, and show install hints. Never installs anything."
+        ),
+    )
+    doctor_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print the tool status as JSON",
+    )
+    doctor_parser.set_defaults(handler=_cmd_doctor)
+
+    return parser
+
+
+def _print_error(exc: VibeCheckError) -> None:
+    message = str(exc).strip() or f"{type(exc).__name__}: unknown error"
+    print(message, file=sys.stderr)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the VibeCheck CLI and return a process exit code."""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    handler: Callable[[argparse.Namespace], int] = args.handler
     try:
-        candidate.relative_to(folder.resolve())
-    except ValueError:
-        return False
-    return True
-
-
-@click.group()
-@click.version_option(__version__, prog_name="vibecheck")
-def main() -> None:
-    """VibeCheck: friendly security and code-quality checks for vibe-coded projects."""
-
-
-@main.command()
-def doctor() -> None:
-    """Show which external scanners are available on PATH."""
-    console.print(f"[bold]VibeCheck {__version__} doctor[/bold]")
-    for scanner in SCANNERS:
-        location = shutil.which(scanner)
-        if location:
-            console.print(f"  {scanner}: [green]installed[/green] ({location})")
-        else:
-            console.print(f"  {scanner}: [yellow]missing[/yellow]")
-
-
-@main.command()
-@click.argument("path", type=click.Path(exists=True, path_type=Path))
-@click.option("--no-ai", is_flag=True, help="Skip AI explanations (reserved for a future release).")
-@click.option(
-    "--json",
-    "json_output",
-    is_flag=True,
-    help="Also write findings.json next to the report.",
-)
-@click.option(
-    "--out",
-    "out_path",
-    type=click.Path(path_type=Path),
-    default=None,
-    help="Where to write the HTML report. Defaults to vibecheck-report.html "
-    "in the current folder.",
-)
-def scan(path: Path, no_ai: bool, json_output: bool, out_path: Path | None) -> None:
-    """Scan PATH for security and code-quality issues."""
-    # --no-ai is accepted for forward compatibility and is a no-op until the
-    # local model work lands.
-    _ = no_ai
-
-    detected = detect(path)
-    findings = []
-    checks: list[tuple[str, str, str]] = []
-    for runner in (ruff_runner, bandit_runner, pip_audit_runner, gitleaks_runner, semgrep_runner):
-        result = runner.run_with_status(path)
-        reason = ""
-        if result.status != "ran":
-            reason = (result.stderr or "").strip().splitlines()[0][:120] if result.stderr else ""
-        checks.append((runner.name, result.status, reason))
-        findings.extend(result.findings)
-    findings = dedupe_secrets(findings)
-
-    render_report(
-        findings,
-        console=console,
-        root=path,
-        detected=detected,
-        checks=checks,
-    )
-
-    report_path = (out_path or Path.cwd() / "vibecheck-report.html").resolve()
-    if _is_inside(report_path, path):
-        # The scanned folder is never written to.
-        raise click.ClickException(
-            f"refusing to write the report inside the scanned folder: {report_path}"
-        )
-
-    report_path.write_text(
-        render_html(findings, root=path, detected=detected, checks=checks),
-        encoding="utf-8",
-    )
-    console.print(f"[green]Report written to[/green] {report_path}")
-
-    if json_output:
-        json_path = report_path.with_name("findings.json")
-        if _is_inside(json_path, path):
-            raise click.ClickException(
-                f"refusing to write findings.json inside the scanned folder: {json_path}"
-            )
-        json_path.write_text(findings_as_json(findings), encoding="utf-8")
-        console.print(f"[green]Findings written to[/green] {json_path}")
+        return handler(args)
+    except VibeCheckError as exc:
+        _print_error(exc)
+        return exc.exit_code
+    except KeyboardInterrupt:
+        print("Interrupted.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

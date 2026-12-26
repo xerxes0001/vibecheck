@@ -1,0 +1,16 @@
+# Python scanners used by VibeCheck Phase 2 and Phase 3 (Ruff, Bandit,
+# pip-audit, Semgrep). Install into VibeCheck's own virtual environment only,
+# never into a scanned project. Versions verified 2026-12-26; see
+# docs/scanner-matrix.md.
+ruff==0.17.8
+bandit==1.9.4
+pip-audit==2.10.1
+semgrep==1.190.0
+
+# Gitleaks is not a pip package. Install the standalone Gitleaks v8.30.1
+# binary from the official release archive for your OS/CPU outside scanned
+# projects and put it on PATH (verified locally on linux_arm64 with
+# SHA-256 e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080).
+#
+# Phase 5 JS tools (the ESLint harness and npm audit) are not installed by
+# this file yet.

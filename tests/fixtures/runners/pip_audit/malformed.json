@@ -1,0 +1,20 @@
+{
+  "dependencies": [
+    {
+      "name": "requests",
+      "version": "2.19.0",
+      "vulns": [
+        {
+          "id": "GHSA-AAAA-1111",
+          "fix_versions": ["2.20.0"]
+        }
+      ]
+    },
+    {
+      "name": "broken-entry",
+      "version": "1.0.0",
+      "vulns": [{"fix_versions": ["2.0.0"]}]
+    }
+  ],
+  "fixes": []
+}

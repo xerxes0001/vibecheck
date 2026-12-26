@@ -1,0 +1,40 @@
+{
+  "dependencies": [
+    {
+      "name": "requests",
+      "version": "2.19.0",
+      "vulns": [
+        {
+          "id": "GHSA-AAAA-1111",
+          "fix_versions": ["2.20.0", "2.19.1", "2.20.0"],
+          "aliases": ["CVE-2018-0001"],
+          "description": "RAW_DESCRIPTION_CANARY first advisory"
+        },
+        {
+          "id": "GHSA-BBBB-2222",
+          "fix_versions": ["2.20.0"],
+          "aliases": [],
+          "description": "RAW_DESCRIPTION_CANARY second advisory"
+        }
+      ]
+    },
+    {
+      "name": "urllib3",
+      "version": "1.24.0",
+      "vulns": [
+        {
+          "id": "GHSA-CCCC-3333",
+          "fix_versions": [],
+          "aliases": [],
+          "description": "RAW_DESCRIPTION_CANARY no fix"
+        }
+      ]
+    },
+    {
+      "name": "idna",
+      "version": "3.10",
+      "vulns": []
+    }
+  ],
+  "fixes": []
+}

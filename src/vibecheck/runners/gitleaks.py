@@ -1,123 +1,291 @@
-"""Gitleaks runner: finds hardcoded secrets and never prints them in full."""
+"""Gitleaks runner: curated secret rules over a filtered staged copy only.
+
+Gitleaks is a local standalone binary resolved from PATH. It always scans a
+fresh copy-only stage with VibeCheck's bundled config, an empty trusted ignore
+directory and full report redaction. The JSON report lives only in the
+sandbox, is read bounded and deleted immediately; raw ``Match``/``Secret`` and
+all other tool-supplied fields are discarded. Snippets come solely from
+VibeCheck's masked project reader.
+"""
 
 from __future__ import annotations
 
 import json
+import os
+import re
+import shutil
+import stat
 from pathlib import Path
 
-from vibecheck.masking import mask_secret
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, relative_path, run_tool
+from .. import paths, proc, staging
+from ..detect import ProjectInfo
+from ..models import CheckStatus
+from . import base
 
-_MAX_TEXT = 240
+TOOL_ID = "gitleaks"
+GITLEAKS_CONFIG_PATH = Path(__file__).resolve().parent.parent / "rules" / "gitleaks.toml"
+GITLEAKS_TIMEOUT_SECONDS = 90.0
+
+_REPORT_MAX_BYTES = 20 * 1024 * 1024
+_RULE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+_TOOL_MISSING_REASON = (
+    "Gitleaks was not found on PATH. Install Gitleaks 8.30.1 as a standalone "
+    "program and make sure it is available on PATH."
+)
+_STAGE_LIMIT_REASON = "The project is too large to scan safely with Gitleaks."
+_STAGE_ERROR_REASON = "VibeCheck could not prepare a safe copy of the project for Gitleaks."
+_TOOL_ERROR_REASON = "Gitleaks could not be started."
+_TIMEOUT_REASON = "Gitleaks did not finish in time."
+_TRUNCATED_REASON = "Gitleaks returned more output than VibeCheck can read safely."
+_UNEXPECTED_EXIT_REASON = "Gitleaks ended with an unexpected error."
+_MISSING_OUTPUT_REASON = "Gitleaks did not write a report VibeCheck could read."
+_INVALID_OUTPUT_REASON = "Gitleaks returned output that VibeCheck could not read."
+_MALFORMED_OUTPUT_REASON = "Gitleaks returned some results that VibeCheck could not read."
 
 
-def _trim(text: object) -> str:
-    value = " ".join(str(text or "").split())
-    if len(value) > _MAX_TEXT:
-        return value[: _MAX_TEXT - 1].rstrip() + "\u2026"
-    return value
+def _skipped(reason_code: str, reason: str) -> base.RunnerOutcome:
+    return base.RunnerOutcome(
+        tool=TOOL_ID,
+        status=CheckStatus.SKIPPED,
+        reason_code=reason_code,
+        reason=reason,
+    )
 
 
-def _parse_gitleaks_output(root: str | Path, stdout: str) -> list[Finding]:
-    if not (stdout or "").strip():
-        # An empty report is a real result here: gitleaks writes [] when it
-        # finds nothing. Anything else means the scan did not happen.
-        raise ValueError("gitleaks produced no output")
-    leaks = json.loads(stdout)
-    if not isinstance(leaks, list):
-        raise TypeError("unexpected gitleaks JSON output")
+def _failed(
+    reason_code: str,
+    reason: str,
+    version: str | None,
+    findings: list[base.RawFinding] | None = None,
+) -> base.RunnerOutcome:
+    return base.RunnerOutcome(
+        tool=TOOL_ID,
+        status=CheckStatus.FAILED,
+        reason_code=reason_code,
+        reason=reason,
+        raw_findings=list(findings or []),
+        version=version,
+    )
 
-    findings: list[Finding] = []
-    seen: set[str] = set()
-    for leak in leaks:
-        if not isinstance(leak, dict):
-            continue
-        rule = str(leak.get("RuleID") or "secret")
-        fingerprint = str(leak.get("Fingerprint") or "")
-        key = fingerprint or f"{leak.get('File')}:{rule}:{leak.get('StartLine')}"
-        if key in seen:
-            continue
-        seen.add(key)
 
-        filename = relative_path(leak.get("File"), root)
-        line = leak.get("StartLine")
-        line_number = line if isinstance(line, int) else None
-        location = f"{filename}:{line_number}" if filename and line_number else (filename or "unknown")
+def _remove_path(path: Path) -> None:
+    """Remove a sandbox file, symlink, or directory without following links."""
+    try:
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path, ignore_errors=True)
+            return
+    except OSError:
+        pass
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
-        # The secret itself is masked here and never travels any further.
-        masked = mask_secret(str(leak.get("Secret") or ""))
-        description = _trim(leak.get("Description")) or f"A value matching rule {rule} was found."
 
-        findings.append(
-            Finding(
-                id=f"gitleaks:{rule}:{filename or 'unknown'}:{line_number or 0}",
-                tool="gitleaks",
-                rule=rule,
-                title=f"Hardcoded secret found ({rule})",
-                severity=Severity.CRITICAL,
-                confidence=Confidence.HIGH,
-                file=filename,
-                line=line_number,
-                snippet=masked,
-                plain_explanation=(
-                    f"{description} The value is shown only in part: {masked}. "
-                    "Anyone who can read this file, or the history of this file, "
-                    "can read the whole thing."
-                ),
-                what_could_happen=(
-                    "Anyone with the code can use the key to act as this app or this "
-                    "account, which can mean spending money, reading private data or "
-                    "locking the real owner out."
-                ),
-                fix_prompt=(
-                    f"In {location}, remove the hardcoded secret and load it from an "
-                    "environment variable instead. Then rotate the key in the provider's "
-                    "dashboard, because deleting it from the code does not stop someone "
-                    "who already copied it. Fix only this issue, do not change other "
-                    "behaviour, then tell me in simple words what you changed and how I "
-                    "can test it."
-                ),
+def _remove_stage(path: Path) -> None:
+    try:
+        if path.is_symlink():
+            path.unlink(missing_ok=True)
+            return
+        shutil.rmtree(path, ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _read_and_delete_report(path: Path) -> str | None:
+    try:
+        try:
+            info = os.lstat(path)
+        except OSError:
+            return None
+        if not stat.S_ISREG(info.st_mode):
+            return None
+        if info.st_size > _REPORT_MAX_BYTES:
+            return None
+        return paths.read_text_bounded(path, _REPORT_MAX_BYTES)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    finally:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _parse_entry(
+    project: ProjectInfo,
+    stage_root: Path,
+    item: object,
+) -> base.RawFinding | None:
+    if not isinstance(item, dict):
+        return None
+    rule_id = item.get("RuleID")
+    if not isinstance(rule_id, str) or _RULE_ID_RE.fullmatch(rule_id) is None:
+        return None
+    rel_file = staging.project_relative_from_stage(stage_root, item.get("File"))
+    if rel_file is None:
+        return None
+    start_line = item.get("StartLine")
+    if isinstance(start_line, bool) or not isinstance(start_line, int) or start_line < 1:
+        return None
+
+    end_line: int | None = None
+    if "EndLine" in item:
+        end_raw = item.get("EndLine")
+        if isinstance(end_raw, bool) or not isinstance(end_raw, int) or end_raw < start_line:
+            return None
+        end_line = end_raw
+
+    try:
+        return base.RawFinding(
+            tool=TOOL_ID,
+            rule=f"{TOOL_ID}/{rule_id}",
+            file=rel_file,
+            line=start_line,
+            end_line=end_line,
+            snippet=base.read_snippet(project.root, rel_file, start_line),
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_report(
+    project: ProjectInfo,
+    stage_root: Path,
+    text: str | None,
+    result: proc.ProcResult,
+    version: str | None,
+) -> base.RunnerOutcome:
+    findings: list[base.RawFinding] = []
+    invalid_output = False
+    malformed = False
+
+    if text is not None:
+        try:
+            payload = json.loads(text)
+        except (ValueError, TypeError):
+            invalid_output = True
+        else:
+            if not isinstance(payload, list):
+                invalid_output = True
+            else:
+                for item in payload:
+                    finding = _parse_entry(project, stage_root, item)
+                    if finding is None:
+                        malformed = True
+                    else:
+                        findings.append(finding)
+
+    if result.timed_out:
+        return _failed("timeout", _TIMEOUT_REASON, version, findings)
+    if result.truncated:
+        return _failed("invalid_output", _TRUNCATED_REASON, version, findings)
+    if result.returncode not in (0, 1):
+        return _failed("unexpected_exit", _UNEXPECTED_EXIT_REASON, version, findings)
+    if text is None:
+        return _failed("missing_output", _MISSING_OUTPUT_REASON, version)
+    if invalid_output:
+        return _failed("invalid_output", _INVALID_OUTPUT_REASON, version)
+    if malformed:
+        return _failed("malformed_output", _MALFORMED_OUTPUT_REASON, version, findings)
+    if result.returncode == 1 and not findings:
+        return _failed("unexpected_exit", _UNEXPECTED_EXIT_REASON, version, findings)
+    return base.RunnerOutcome(
+        tool=TOOL_ID,
+        status=CheckStatus.RAN,
+        raw_findings=findings,
+        version=version,
+    )
+
+
+def run(project: ProjectInfo, sandbox: Path, *, offline: bool = False) -> base.RunnerOutcome:
+    """Run Gitleaks on a filtered stage with the bundled curated config."""
+    del offline
+    try:
+        gitleaks_exe = base.resolve_path_executable("gitleaks", project.root)
+    except Exception:
+        gitleaks_exe = None
+    if gitleaks_exe is None:
+        return _skipped("tool_missing", _TOOL_MISSING_REASON)
+
+    try:
+        version = base.probe_version([str(gitleaks_exe), "version"])
+    except Exception:
+        version = None
+
+    sandbox_path = Path(sandbox)
+    stage_root = sandbox_path / "stage-gitleaks"
+    report_path = sandbox_path / "gitleaks.json"
+    empty_ignore_dir = sandbox_path / "empty-gitleaks-ignore"
+
+    try:
+        try:
+            env = base.sandbox_env(sandbox_path)
+        except Exception:
+            return _failed(
+                "tool_error",
+                "VibeCheck could not prepare the scanner workspace for Gitleaks.",
+                version,
             )
-        )
-    return findings
 
+        try:
+            staged = staging.stage_project(project.root, stage_root)
+        except staging.StageError as exc:
+            if exc.reason_code == "stage_limit_exceeded":
+                return _skipped("stage_limit_exceeded", _STAGE_LIMIT_REASON)
+            return _failed("stage_error", _STAGE_ERROR_REASON, version)
+        except Exception:
+            return _failed("stage_error", _STAGE_ERROR_REASON, version)
+        stage_root = staged.path
 
-class GitleaksRunner:
-    """Scan a folder for hardcoded credentials with Gitleaks."""
+        try:
+            _remove_path(empty_ignore_dir)
+            empty_ignore_dir.mkdir(parents=True, exist_ok=False)
+            _remove_path(report_path)
+        except OSError:
+            return _failed(
+                "tool_error",
+                "VibeCheck could not prepare the scanner workspace for Gitleaks.",
+                version,
+            )
 
-    name = "gitleaks"
-
-    def __init__(self, binary: str = "gitleaks", timeout: float = 120.0) -> None:
-        self.binary = binary
-        self.timeout = timeout
-
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        # --redact=0 keeps the value so it can be masked here with a short
-        # recognisable fragment. The raw value is never printed or stored.
-        command = [
-            self.binary,
+        argv = [
+            str(gitleaks_exe),
             "dir",
-            str(root),
-            "-f",
+            str(stage_root),
+            "--config",
+            str(GITLEAKS_CONFIG_PATH),
+            "--report-format",
             "json",
-            "-r",
-            "-",
+            "--report-path",
+            str(report_path),
+            "--redact=100",
+            "--ignore-gitleaks-allow",
+            "--gitleaks-ignore-path",
+            str(empty_ignore_dir),
             "--no-banner",
-            "--exit-code",
-            "0",
-            "--log-level",
-            "error",
-            "--redact=0",
+            "--no-color",
+            "--max-target-megabytes",
+            "10",
+            "--timeout",
+            "60",
         ]
-        return run_tool(
-            command,
-            lambda stdout: _parse_gitleaks_output(root, stdout),
-            timeout=self.timeout,
-        )
+        try:
+            result = proc.run(
+                argv,
+                cwd=sandbox_path,
+                timeout=GITLEAKS_TIMEOUT_SECONDS,
+                env=env,
+            )
+        except (OSError, ValueError):
+            return _failed("tool_error", _TOOL_ERROR_REASON, version)
+        except Exception:
+            return _failed("tool_error", _TOOL_ERROR_REASON, version)
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
-
-
-gitleaks_runner = GitleaksRunner()
+        text = _read_and_delete_report(report_path)
+        return _parse_report(project, stage_root, text, result, version)
+    finally:
+        _remove_stage(stage_root)
+        _remove_path(report_path)
+        _remove_path(empty_ignore_dir)

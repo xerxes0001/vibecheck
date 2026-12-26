@@ -1,0 +1,21 @@
+{
+  "schema_version": "1",
+  "verified_on": "2026-12-26",
+  "source": "PLAN.md (sec 2 #8, sec 9) / t2 scanner matrix",
+  "tools": {
+    "ruff": "0.17.8",
+    "bandit": "1.9.4",
+    "pip-audit": "2.10.1",
+    "eslint": "10.17.0",
+    "npm": "11.19.0",
+    "semgrep": "1.190.0",
+    "gitleaks": "8.30.1"
+  },
+  "node": {
+    "supported": "^20.19 || ^22.13 || >=24"
+  },
+  "notes": {
+    "npm": "11.19.0 tested (11.x); npm 12.x is untested",
+    "fixtures": "fake-tool fixture outputs are added with their runner phases"
+  }
+}

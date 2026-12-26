@@ -1,0 +1,21 @@
+{
+  "dependencies": [
+    {
+      "name": "requests",
+      "version": "2.19.0",
+      "vulns": [
+        {
+          "id": "GHSA-AAAA-1111",
+          "fix_versions": ["2.20.0"],
+          "aliases": [],
+          "description": "RAW_DESCRIPTION_CANARY"
+        }
+      ]
+    },
+    {
+      "name": "mystery-package",
+      "skip_reason": "RAW_SKIP_REASON_CANARY could not be audited"
+    }
+  ],
+  "fixes": []
+}

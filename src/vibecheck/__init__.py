@@ -1,4 +1,6 @@
-"""VibeCheck: friendly security and code-quality checks for vibe-coded projects."""
+"""VibeCheck: plain-language static analysis reports for AI-built apps."""
+
+from __future__ import annotations
 
 __version__ = "0.1.0"
 

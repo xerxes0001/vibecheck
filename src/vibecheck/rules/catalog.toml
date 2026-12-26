@@ -1,0 +1,490 @@
+# VibeCheck plain-language rule catalog (Phase 2).
+# Every enabled Ruff code, Bandit test, and pip-audit rule must have an entry
+# with title, severity, confidence, problem, plain_explanation,
+# what_could_happen, and category. No real secrets appear here.
+
+[rules."ruff/F401"]
+title = "Unused import"
+severity = "minor"
+confidence = "high"
+problem = "you imported something here but never use it"
+plain_explanation = "You brought a module or name into this file, but nothing in the file refers to it. Python will not complain, but the unused import is clutter and can confuse readers about what the file needs."
+what_could_happen = "The file becomes harder to read and maintain, and an unused import can hide a missing piece of logic or trigger an unexpected side effect when the module loads."
+category = "unused-import"
+
+[rules."ruff/F811"]
+title = "Name redefined before it was used"
+severity = "fix_soon"
+confidence = "high"
+problem = "you define or import a name again before using the earlier definition"
+plain_explanation = "Python lets you reuse a name, but here the earlier import or definition was never used before a new one replaced it. That usually means a copy-paste mistake or a leftover line."
+what_could_happen = "The earlier import or definition is silently replaced, so you may be using the wrong function or missing something you meant to keep."
+category = "redefined-name"
+
+[rules."ruff/F821"]
+title = "Name used before it is defined"
+severity = "fix_now"
+confidence = "high"
+problem = "you use a name that is never defined in this file"
+plain_explanation = "This line refers to a variable, function, or module name that does not exist in this file or in anything imported here. Python looks names up when the line runs, so the mistake may only show up on that path."
+what_could_happen = "Python raises a NameError when this line runs, which can stop that feature or crash the request."
+category = "undefined-name"
+
+[rules."ruff/F822"]
+title = "Exported name does not exist"
+severity = "fix_now"
+confidence = "high"
+problem = "you list a name in __all__ that is not defined in this module"
+plain_explanation = "__all__ tells other code which names this module exports, but one of the names you listed cannot be found in the module. Other code may try to import something that is not there."
+what_could_happen = "Code that imports the missing name from this module will fail with an ImportError or AttributeError."
+category = "undefined-export"
+
+[rules."ruff/F823"]
+title = "Variable used before it gets a value"
+severity = "fix_now"
+confidence = "high"
+problem = "you use a local variable before any value has been assigned to it"
+plain_explanation = "Because this variable is assigned somewhere later in the same function, Python treats it as local for the whole function. On this path it is read before that assignment happens."
+what_could_happen = "Python raises UnboundLocalError when this path runs, which can stop the function and the request that called it."
+category = "undefined-local"
+
+[rules."ruff/F841"]
+title = "Unused variable"
+severity = "minor"
+confidence = "high"
+problem = "you assign a value to a local variable but never use it"
+plain_explanation = "A local variable is given a value here, but nothing later reads it. It may be leftover code or a result you meant to use."
+what_could_happen = "The code is harder to follow, and a forgotten result may mean a step you intended to take was never wired up."
+category = "unused-variable"
+
+[rules."ruff/F601"]
+title = "Repeated dictionary key"
+severity = "fix_soon"
+confidence = "high"
+problem = "you write the same dictionary key more than once, so one value is silently lost"
+plain_explanation = "Dictionary keys must be unique. Writing the same key twice means the later value replaces the earlier one, and the first value never reaches the dictionary."
+what_could_happen = "One of the values you intended to store is silently overwritten, so the code reads a different value than you expect."
+category = "duplicate-key"
+
+[rules."ruff/F602"]
+title = "Repeated dictionary key from a variable"
+severity = "fix_soon"
+confidence = "high"
+problem = "you use the same variable as a dictionary key twice, so one value overwrites the other"
+plain_explanation = "Two entries in this dictionary are built from the same key variable. When the variable holds the same value both times, the later entry replaces the earlier one."
+what_could_happen = "A dictionary entry can silently disappear depending on the values in the variable, which makes behavior hard to predict."
+category = "duplicate-key"
+
+[rules."ruff/F631"]
+title = "Assertion that can never fail"
+severity = "fix_soon"
+confidence = "high"
+problem = "you put a tuple in an assert, which is always treated as true"
+plain_explanation = "A non-empty tuple is always truthy in Python, so an assert that checks a tuple never fails no matter what the first item is. The check you meant to write probably checks just the first item."
+what_could_happen = "The safety check you expected never runs, so a bad value can pass through unnoticed."
+category = "assertion-mistake"
+
+[rules."ruff/F632"]
+title = "Comparison with 'is' instead of '=='"
+severity = "fix_soon"
+confidence = "high"
+problem = "you compare a value with a literal using 'is', which checks identity rather than equality"
+plain_explanation = "The 'is' operator checks whether two names point to the exact same object. For text or numbers, Python may create equal values as different objects, so the result can vary."
+what_could_happen = "The comparison can give the wrong answer, so a branch runs when it should not or fails to run when it should."
+category = "comparison-mistake"
+
+[rules."ruff/F633"]
+title = "Old print syntax used with Python 3"
+severity = "fix_soon"
+confidence = "high"
+problem = "you use the old Python 2 print redirection syntax with the Python 3 print function"
+plain_explanation = "The old print form that sends output to another stream belongs to Python 2. In Python 3, print is a function and takes a file argument instead."
+what_could_happen = "The line either fails with an error or does not send its output to the place you expected."
+category = "print-syntax"
+
+[rules."ruff/F701"]
+title = "Break outside a loop"
+severity = "fix_now"
+confidence = "high"
+problem = "you use break where there is no loop to leave"
+plain_explanation = "A break statement stops the nearest loop, but this one is not inside any loop. Python rejects the file while parsing it."
+what_could_happen = "Python raises a SyntaxError when it loads this file, so the program cannot start."
+category = "syntax-error"
+
+[rules."ruff/F702"]
+title = "Continue outside a loop"
+severity = "fix_now"
+confidence = "high"
+problem = "you use continue where there is no loop to repeat"
+plain_explanation = "A continue statement jumps to the next loop iteration, but this one is not inside any loop. Python rejects the file while parsing it."
+what_could_happen = "Python raises a SyntaxError when it loads this file, so the program cannot start."
+category = "syntax-error"
+
+[rules."ruff/F704"]
+title = "Yield or await outside a function"
+severity = "fix_now"
+confidence = "high"
+problem = "you use yield or await outside any function"
+plain_explanation = "yield and await only make sense inside a function. Here they appear at module level or in another place where Python does not allow them."
+what_could_happen = "Python raises a SyntaxError when it loads this file, so the program cannot start."
+category = "syntax-error"
+
+[rules."ruff/F706"]
+title = "Return outside a function"
+severity = "fix_now"
+confidence = "high"
+problem = "you use return outside any function"
+plain_explanation = "A return statement sends a value back from a function, but this one is not inside a function. Python rejects the file while parsing it."
+what_could_happen = "Python raises a SyntaxError when it loads this file, so the program cannot start."
+category = "syntax-error"
+
+[rules."ruff/F722"]
+title = "Broken type annotation text"
+severity = "fix_now"
+confidence = "high"
+problem = "a type hint written as a string is not valid Python syntax"
+plain_explanation = "Python allows type hints to be written as strings so they can refer to names defined later, but the text inside this string is not valid Python. Type checkers and tools that read the hint will fail."
+what_could_happen = "Type-checking tools cannot read your hint, and code that evaluates it at runtime may stop with a SyntaxError."
+category = "syntax-error"
+
+[rules."ruff/F901"]
+title = "Wrong exception for unfinished code"
+severity = "fix_soon"
+confidence = "high"
+problem = "you raise NotImplemented instead of NotImplementedError"
+plain_explanation = "NotImplemented is a special value used by Python for comparisons, not an exception you can raise. Raising it produces a confusing error instead of the clear unfinished-code signal you intended."
+what_could_happen = "Callers get a TypeError instead of a catchable NotImplementedError, which makes failures harder to understand and handle."
+category = "wrong-exception"
+
+[rules."ruff/invalid-syntax"]
+title = "Python syntax error"
+severity = "fix_now"
+confidence = "high"
+problem = "this file contains Python syntax that cannot be parsed"
+plain_explanation = "Python cannot understand the structure of this file. It may be a missing bracket, a stray word, or an indentation mistake."
+what_could_happen = "Python raises a SyntaxError when it loads this file, so nothing in the file can run until the syntax is fixed."
+category = "syntax-error"
+
+[rules."bandit/B102"]
+title = "Use of exec"
+severity = "fix_now"
+confidence = "high"
+problem = "you use exec to run Python code built from a string"
+plain_explanation = "exec runs whatever Python code is in a string as if it were part of your program. If any piece of that string comes from a form, URL, file, or other outside source, someone else can choose what code runs."
+what_could_happen = "An attacker could run their own code on your machine or server, read or change data, or take over the process."
+category = "code-execution"
+
+[rules."bandit/B103"]
+title = "Overly open file permissions"
+severity = "fix_soon"
+confidence = "high"
+problem = "you give a file or folder permissions that let other users write to it"
+plain_explanation = "The chmod call here sets a very open permission mode, such as world-writable. That lets other accounts or processes on the same machine change the file."
+what_could_happen = "Another local user or a compromised process could modify or replace the file, which may change how your app behaves."
+category = "file-permissions"
+
+[rules."bandit/B104"]
+title = "App listens on every network interface"
+severity = "fix_soon"
+confidence = "high"
+problem = "you bind the app to all network interfaces instead of only localhost"
+plain_explanation = "Binding to all interfaces makes the service reachable from other machines on the network, not just from the same computer. That is useful for some deployments but risky on a laptop or shared network."
+what_could_happen = "Other people on the same network could connect to the service, even if you only meant to use it locally."
+category = "network-exposure"
+
+[rules."bandit/B105"]
+title = "Hardcoded password in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you write a password or secret value directly in the code"
+plain_explanation = "A password, token, or key stored in source code is saved in every copy and every version-control history entry. Anyone who can read the code or a backup can use it to sign in. Load secrets from environment variables or a secret store instead."
+what_could_happen = "Anyone with access to the code or a copy of the repository can use this secret to access the account or service it protects."
+category = "secret"
+
+[rules."bandit/B106"]
+title = "Password passed directly in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you pass a password directly as a function argument in the code"
+plain_explanation = "Writing a password inside a function call puts the secret in source code and version history. Use an environment variable or secret store and pass the value in at runtime."
+what_could_happen = "Anyone who can read the code or its history can reuse this password to reach the protected service."
+category = "secret"
+
+[rules."bandit/B107"]
+title = "Default password written in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you define a default password value in a function signature in the code"
+plain_explanation = "A password used as a default argument is stored in source code and version history. Defaults also make it easy for the real secret to be forgotten and left in place."
+what_could_happen = "Anyone who can read the code can use this default password, and callers that omit the argument will keep using a known secret."
+category = "secret"
+
+[rules."bandit/B108"]
+title = "Fixed shared temporary path"
+severity = "fix_soon"
+confidence = "high"
+problem = "you use a fixed shared temporary folder path such as /tmp for a file"
+plain_explanation = "On a shared or multi-user machine, a fixed path in a shared temporary folder can be read or replaced by another user or process. The tempfile module creates a private path safely."
+what_could_happen = "Another local user or process could read, replace, or tamper with the temporary file, which can leak data or change what your app reads."
+category = "insecure-temp-file"
+
+[rules."bandit/B110"]
+title = "Error silently ignored"
+severity = "fix_soon"
+confidence = "high"
+problem = "you catch an error and do nothing in the except block"
+plain_explanation = "The except block catches the error and lets the program continue without logging, reporting, or fixing anything. When something goes wrong, the app carries on as if it succeeded."
+what_could_happen = "Failures become invisible, so bugs are hard to find and the app may continue with missing or half-updated data."
+category = "swallowed-error"
+
+[rules."bandit/B112"]
+title = "Error caught and skipped in a loop"
+severity = "fix_soon"
+confidence = "possible"
+problem = "you catch an error inside a loop and just continue to the next item"
+plain_explanation = "The except block catches the error and skips the current item without recording anything. A single bad item looks the same as a normal run."
+what_could_happen = "Items can be silently skipped while you believe the whole job succeeded, so data may be missing without any warning."
+category = "swallowed-error"
+
+[rules."bandit/B301"]
+title = "Unsafe pickle deserialization"
+severity = "fix_now"
+confidence = "high"
+problem = "you load data with pickle, which can run code hidden in the data"
+plain_explanation = "pickle rebuilds Python objects from bytes and can call functions while loading. If the data comes from a user, a file you did not create, or a network request, the sender can choose what code runs."
+what_could_happen = "Someone who controls the pickle data could run their own code on your server, read or change data, or take it over."
+category = "unsafe-deserialization"
+
+[rules."bandit/B302"]
+title = "Unsafe marshal deserialization"
+severity = "fix_now"
+confidence = "high"
+problem = "you load data with the marshal module, which is not safe for untrusted input"
+plain_explanation = "marshal is an internal Python format meant for compiled bytecode and trusted caches. A forged or corrupted payload can crash the interpreter or produce objects you did not expect."
+what_could_happen = "A crafted or corrupted file could crash your Python process or make it behave unpredictably, which can take down your app."
+category = "unsafe-deserialization"
+
+[rules."bandit/B303"]
+title = "Weak hash function"
+severity = "fix_soon"
+confidence = "high"
+problem = "you use a weak hash function such as MD5 or SHA1"
+plain_explanation = "MD5 and SHA1 are fast and easy to break when used to protect passwords, signatures, or integrity checks. They are only suitable for non-security tasks like quick cache keys."
+what_could_happen = "Someone could forge or match the hash, which may let them bypass a password check or alter data without detection."
+category = "weak-hash"
+
+[rules."bandit/B307"]
+title = "Use of eval"
+severity = "fix_now"
+confidence = "high"
+problem = "you use eval to run text as Python code"
+plain_explanation = "eval treats a string as Python code and runs it immediately. If any part of the string comes from a user, file, or API response, someone else can run code in your app."
+what_could_happen = "An attacker could run their own Python code on your machine or server, read or change data, or take over the process."
+category = "code-execution"
+
+[rules."bandit/B311"]
+title = "Predictable random number generator"
+severity = "fix_soon"
+confidence = "high"
+problem = "you use the standard random module where a secret or security token may be needed"
+plain_explanation = "Python's random module produces numbers that are fine for games and simulations, but they can be predicted from earlier outputs. Passwords, reset codes, and session tokens need the secrets module instead."
+what_could_happen = "Someone could guess a token, reset code, or password that was meant to be random and use it to access an account."
+category = "weak-random"
+
+[rules."bandit/B314"]
+title = "Unsafe XML parser"
+severity = "fix_soon"
+confidence = "high"
+problem = "you parse XML with a parser that can expand hostile entity definitions"
+plain_explanation = "The standard ElementTree parser can expand entities inside XML documents. A small malicious document can define entities that grow into huge amounts of text and memory when parsed."
+what_could_happen = "A malicious XML file could use large amounts of memory or CPU and crash your app, which is a denial-of-service risk."
+category = "unsafe-xml"
+
+[rules."bandit/B501"]
+title = "HTTPS certificate check turned off"
+severity = "fix_now"
+confidence = "high"
+problem = "you make an HTTPS request with certificate verification turned off"
+plain_explanation = "With verification off, your app accepts any certificate, including one from someone pretending to be the server. You lose the guarantee that you are talking to the real site."
+what_could_happen = "An attacker on the network path could intercept the connection, steal passwords or tokens, or send back fake data."
+category = "tls-verify"
+
+[rules."bandit/B601"]
+title = "Remote command run through a shell"
+severity = "fix_now"
+confidence = "high"
+problem = "you ask Paramiko to run a command through a remote shell where input can add extra commands"
+plain_explanation = "When a command string is interpreted by a shell, characters like semicolons or pipes can start another command. If any part of the string comes from outside, the sender can choose what runs."
+what_could_happen = "Someone who controls the input could run their own commands on the remote machine with the permissions of your connection."
+category = "command-injection"
+
+[rules."bandit/B602"]
+title = "Subprocess started with shell=True"
+severity = "fix_now"
+confidence = "high"
+problem = "you start a subprocess with shell=True, so a shell interprets the command text"
+plain_explanation = "With shell=True, the command string is parsed by the system shell. Characters such as semicolons and ampersands can chain extra commands if untrusted text reaches the string. Passing an argument list with shell=False is safer."
+what_could_happen = "Someone who controls any part of the command could run their own commands on your machine or server."
+category = "command-injection"
+
+[rules."bandit/B605"]
+title = "Process started through the system shell"
+severity = "fix_now"
+confidence = "high"
+problem = "you start a process through the system shell using os.system or a similar call"
+plain_explanation = "These calls pass a command string to the shell, which interprets special characters. If any part of the string comes from user input or outside data, extra commands can be injected. Prefer subprocess with an argument list and shell=False."
+what_could_happen = "An attacker could run their own commands on your machine or server with your app's permissions."
+category = "command-injection"
+
+[rules."bandit/B607"]
+title = "Program started by name only"
+severity = "fix_soon"
+confidence = "high"
+problem = "you start a program using only its name, so the system searches PATH for it"
+plain_explanation = "When a program is launched by name, the operating system chooses whichever matching file appears first in the PATH folders. Another folder or local user could provide a different program with the same name."
+what_could_happen = "The wrong program could run instead of the one you intended, especially on a shared or misconfigured machine."
+category = "untrusted-executable-path"
+
+[rules."bandit/B608"]
+title = "SQL query built from strings"
+severity = "fix_now"
+confidence = "possible"
+problem = "you build a SQL query by joining text, which can let input change the query"
+plain_explanation = "When values are joined into a SQL string, quotes and commands inside a value become part of the query. Use parameter placeholders and pass values separately so the database treats them as data."
+what_could_happen = "Someone could read, change, or delete data they should not reach, for example by typing a crafted value into a form."
+category = "sql-injection"
+
+[rules."bandit/B611"]
+title = "Raw SQL with input in Django"
+severity = "fix_now"
+confidence = "high"
+problem = "you pass SQL text to Django's extra() or RawSQL() in a way that can include input directly"
+plain_explanation = "Raw SQL helpers send your string to the database without escaping values unless you use parameter placeholders. If user input is joined into the SQL text, it can change the query."
+what_could_happen = "Someone could read, change, or delete database records they should not access, or bypass login and permission checks."
+category = "sql-injection"
+
+[rules."bandit/B701"]
+title = "Template auto-escaping turned off"
+severity = "fix_now"
+confidence = "high"
+problem = "you create a Jinja2 template environment with autoescaping turned off"
+plain_explanation = "With autoescaping off, text inserted into a page is not escaped for HTML. If user data contains tags or scripts, the browser treats them as part of the page."
+what_could_happen = "An attacker could inject scripts that run in your users' browsers, steal their session or data, or change what the page shows."
+category = "xss"
+
+[rules."pip-audit/vulnerable-dependency"]
+title = "Known vulnerability in {package} {version}"
+severity = "fix_soon"
+confidence = "high"
+problem = "the installed package {package} version {version} has known security vulnerabilities ({vuln_ids})"
+plain_explanation = "Your project pins {package} to version {version}, which appears in public vulnerability reports {vuln_ids}. A release that fixes these issues is listed as {fix_versions}."
+what_could_happen = "Code that uses {package} could be attacked through one of these known weaknesses. Upgrade {package} to {fix_versions} or a later version to close the reported issues."
+category = "vulnerable-dependency"
+
+[rules."gitleaks/vibecheck-aws-access-token"]
+title = "Amazon Web Services access key in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put an Amazon Web Services access key directly in the code"
+plain_explanation = "This text looks like an AWS access key ID. A key typed into source code is saved in every copy and every version history entry, so anyone who can read the code or a backup may be able to use it to reach your AWS account."
+what_could_happen = "Someone with access to the code or a repository copy could use the key to read, change, or delete cloud resources, or run up charges on your account."
+category = "secret"
+
+[rules."gitleaks/vibecheck-github-pat"]
+title = "GitHub access token in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put a GitHub access token directly in the code"
+plain_explanation = "This text looks like a GitHub personal access token. Tokens written in source code are copied into every clone and every version history entry, so anyone who sees the code can use the token to reach the GitHub account it belongs to."
+what_could_happen = "Someone who finds the token could read or change your repositories, create commits or releases, or reach other services the token is allowed to use."
+category = "secret"
+
+[rules."gitleaks/vibecheck-slack-token"]
+title = "Slack token in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put a Slack access token directly in the code"
+plain_explanation = "This text looks like a Slack access token. A token written in code is saved in every copy and every version history entry, so anyone who can read the code can use it to act as the Slack app or workspace member it belongs to."
+what_could_happen = "Someone who finds the token could read private messages or channels, post messages as your app, or change workspace settings the token can reach."
+category = "secret"
+
+[rules."gitleaks/vibecheck-stripe-key"]
+title = "Stripe secret key in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put a Stripe secret key directly in the code"
+plain_explanation = "This text looks like a Stripe live or test secret key. Secret keys written in source code are saved in every copy and every version history entry, so anyone who sees the code could use the key to talk to Stripe on your account."
+what_could_happen = "Someone who finds a live key could create charges, issue refunds, read customer or payment data, or change account settings the key is allowed to reach."
+category = "secret"
+
+[rules."gitleaks/vibecheck-google-api-key"]
+title = "Google API key in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put a Google API key directly in the code"
+plain_explanation = "This text looks like a Google API key. Keys placed in source code end up in every copy and version history entry, and anyone who reads the code can reuse the key against Google services allowed for your project."
+what_could_happen = "Someone who finds the key could call Google APIs using your quota or billing account, which can lead to unexpected charges or access to data the key can reach."
+category = "secret"
+
+[rules."gitleaks/vibecheck-private-key"]
+title = "Private key block in code"
+severity = "fix_now"
+confidence = "high"
+problem = "you put a private key block directly in the code"
+plain_explanation = "This text looks like a PEM private key block, the kind used for TLS certificates, SSH access, or signing. A private key stored in source code is saved in every copy and every version history entry and should be treated as leaked."
+what_could_happen = "Someone who copies the private key could impersonate your server or client, decrypt traffic, sign in to servers that trust the matching key, or sign data as your service."
+category = "secret"
+
+[rules."semgrep/vibecheck-py-verify-false"]
+title = "TLS certificate check turned off in requests"
+severity = "fix_now"
+confidence = "high"
+problem = "you make a requests call with certificate verification turned off"
+plain_explanation = "Passing verify=False tells the requests library to accept any TLS certificate, including one from someone pretending to be the server. The connection is still encrypted, but you no longer know who is on the other end."
+what_could_happen = "An attacker on the network path could intercept the connection, read or change the data you send, or send back a fake response."
+category = "tls-verify"
+
+[rules."semgrep/vibecheck-js-innerhtml-assignment"]
+title = "Text written into a page as raw HTML"
+severity = "fix_now"
+confidence = "high"
+problem = "you assign text directly to innerHTML, so the browser treats it as HTML"
+plain_explanation = "Setting innerHTML makes the browser parse the text as HTML and run any scripts or load any elements inside it. If the value contains text from a user, a form, a URL, or an API response, that text can add markup and scripts to your page."
+what_could_happen = "Someone who controls the text could inject scripts that run in your visitors' browsers, steal sessions or data, change what the page shows, or act as the logged-in user."
+category = "xss"
+
+[rules."semgrep/vibecheck-sql-string-building"]
+title = "SQL query built by joining strings"
+severity = "fix_now"
+confidence = "high"
+problem = "you build a SQL query from strings and pass it straight to the database"
+plain_explanation = "When pieces of a SQL command are joined with +, %, or .format before being sent, any quotes or SQL written inside a value become part of the command. Use placeholders such as ? or %s and pass each value as a separate argument so the database treats it as data."
+what_could_happen = "Someone who enters a crafted value into a form or URL could read, change, or delete rows they should not access, or bypass login and permission checks."
+category = "sql-injection"
+
+[rules."semgrep/vibecheck-js-eval"]
+title = "Text run as JavaScript with eval"
+severity = "fix_now"
+confidence = "high"
+problem = "you use eval to run text as JavaScript code"
+plain_explanation = "eval treats a string as JavaScript and runs it right away. If any part of that string comes from a user, a file, a URL, or an API response, someone else can choose which code runs in your app or page."
+what_could_happen = "An attacker could run their own JavaScript in your page or app, read or change data, make requests as the user, or take over the session."
+category = "code-execution"
+
+[rules."semgrep/vibecheck-js-child-process-exec-interpolation"]
+title = "Shell command built from template text"
+severity = "fix_now"
+confidence = "high"
+problem = "you build a shell command with a template value that includes changing data"
+plain_explanation = "When a command string is built by placing ${...} values inside backticks and passed to exec, the system shell interprets characters such as semicolons, pipes, and backticks in those values. If any value comes from outside, the sender can add extra commands."
+what_could_happen = "Someone who controls part of the value could run their own commands on the machine or server with your app's permissions."
+category = "command-injection"
+
+[rules."semgrep/vibecheck-py-subprocess-shell-true"]
+title = "Subprocess started with shell=True"
+severity = "fix_now"
+confidence = "high"
+problem = "you start a subprocess with shell=True, so the system shell interprets the command"
+plain_explanation = "With shell=True, the command string is parsed by the system shell, where characters like semicolons, pipes, and backticks chain extra commands. If any part of the command comes from outside, the sender can choose what runs. Pass an argument list with shell=False instead."
+what_could_happen = "Someone who controls any part of the command could run their own commands on your machine or server with your app's permissions."
+category = "command-injection"

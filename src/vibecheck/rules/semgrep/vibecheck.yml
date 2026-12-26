@@ -1,0 +1,57 @@
+rules:
+  - id: vibecheck-py-verify-false
+    languages: [python]
+    severity: ERROR
+    message: "A requests call turns off TLS certificate verification with verify=False."
+    metadata:
+      category: tls-verify
+    pattern: 'requests.$METHOD(..., verify=False, ...)'
+
+  - id: vibecheck-js-innerhtml-assignment
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "A value is assigned directly to innerHTML, so the browser parses it as HTML."
+    metadata:
+      category: xss
+    pattern: '$EL.innerHTML = $VALUE'
+
+  - id: vibecheck-sql-string-building
+    languages: [python]
+    severity: ERROR
+    message: "A SQL query is built by joining or formatting strings before execute is called."
+    metadata:
+      category: sql-injection
+    pattern-either:
+      - pattern: '$CURSOR.execute($SQL + $VAL)'
+      - pattern: '$CURSOR.execute($SQL % $VAL)'
+      - pattern: '$CURSOR.execute($SQL.format(...))'
+
+  - id: vibecheck-js-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "eval runs a string as JavaScript code."
+    metadata:
+      category: code-execution
+    pattern: 'eval(...)'
+
+  - id: vibecheck-js-child-process-exec-interpolation
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "A shell command passed to exec is built from a template string with changing values."
+    metadata:
+      category: command-injection
+    patterns:
+      - pattern-either:
+          - pattern: 'child_process.exec($CMD)'
+          - pattern: 'exec($CMD)'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '`[^`]*\$\{[^}]+\}[^`]*`'
+
+  - id: vibecheck-py-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "A subprocess call uses shell=True, so the system shell interprets the command."
+    metadata:
+      category: command-injection
+    pattern: 'subprocess.$FUNC(..., shell=True, ...)'

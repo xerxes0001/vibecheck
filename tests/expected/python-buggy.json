@@ -1,0 +1,330 @@
+{
+  "sample": "python-buggy",
+  "description": "Deliberately insecure Python sample fixture for VibeCheck. All secrets are fake; never deploy, install or run it.",
+  "faults": [
+    {
+      "id": "PY-01",
+      "planted": "Fake AWS-style API key hardcoded in app.py",
+      "check": "C5",
+      "phase_introduced": 3,
+      "file": "app.py",
+      "marker": "PLANTED: PY-01",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC005",
+          "priority": "fix_now",
+          "confidence": "high"
+        },
+        {
+          "rule": "gitleaks/vibecheck-aws-access-token",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": true,
+      "caught_by_phases": [
+        3,
+        6
+      ],
+      "notes": "Gitleaks detects the fake key in Phase 3; own/VC005 merges at the same location in Phase 6. The key must be masked in all outputs."
+    },
+    {
+      "id": "PY-02",
+      "planted": "Hardcoded password literal in DB_PASSWORD",
+      "check": "C5",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-02",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC005",
+          "priority": "fix_now",
+          "confidence": "high"
+        },
+        {
+          "rule": "bandit/B105",
+          "priority": "fix_now",
+          "confidence": "possible"
+        }
+      ],
+      "single_merged_finding": true,
+      "caught_by_phases": [
+        2,
+        6
+      ],
+      "notes": "Bandit B105 detects this in Phase 2 and the password must be masked; own/VC005 merges at the same location in Phase 6. Bandit 1.9.4 reports B105 as LOW/MEDIUM confidence, so the frozen Bandit mapping lowers the Phase 2 finding to possible; after Phase 6 merges with high-confidence own/VC005 it becomes high."
+    },
+    {
+      "id": "PY-03",
+      "planted": "Import of undeclared package yaml",
+      "check": "C1",
+      "phase_introduced": 6,
+      "file": "app.py",
+      "marker": "PLANTED: PY-03",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC001",
+          "priority": "fix_soon",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ],
+      "notes": "requirements.txt declares requests only; yaml is not declared."
+    },
+    {
+      "id": "PY-04",
+      "planted": "SQL query built by string concatenation with username inside cursor.execute()",
+      "check": "bandit",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-04",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "bandit/B608",
+          "priority": "fix_now",
+          "confidence": "possible"
+        },
+        {
+          "rule": "semgrep/vibecheck-sql-string-building",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": true,
+      "caught_by_phases": [
+        2,
+        3
+      ],
+      "notes": "Bandit reports MEDIUM confidence, which merge lowers to possible while catalog priority stays fix_now. Phase 3 adds the bundled Semgrep rule semgrep/vibecheck-sql-string-building at the same line; merge combines both sources into one fix_now/high finding."
+    },
+    {
+      "id": "PY-05",
+      "planted": "Empty exception handler that catches Exception and passes",
+      "check": "C4",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-05",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC004",
+          "priority": "fix_soon",
+          "confidence": "high"
+        },
+        {
+          "rule": "bandit/B110",
+          "priority": "fix_soon",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": true,
+      "caught_by_phases": [
+        2,
+        6
+      ],
+      "notes": "Bandit B110 catches this in Phase 2 with HIGH tool confidence; own/VC004 merges at the same location in Phase 6."
+    },
+    {
+      "id": "PY-06",
+      "planted": "Vulnerable dependency pin requests==2.19.0",
+      "check": "pip-audit",
+      "phase_introduced": 2,
+      "file": "requirements.txt",
+      "marker": "PLANTED: PY-06",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "pip-audit/vulnerable-dependency",
+          "priority": "fix_soon",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        2
+      ],
+      "requires_network": true,
+      "notes": "Needs an online scan; pip-audit is skipped with reason offline when --offline is used."
+    },
+    {
+      "id": "PY-07",
+      "planted": "Leftover TODO comment",
+      "check": "C3",
+      "phase_introduced": 6,
+      "file": "app.py",
+      "marker": "PLANTED: PY-07",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC003-placeholder",
+          "priority": "minor",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ]
+    },
+    {
+      "id": "PY-08",
+      "planted": "SMTP_PASSWORD env read missing from .env.example",
+      "check": "C7",
+      "phase_introduced": 6,
+      "file": "app.py",
+      "marker": "PLANTED: PY-08",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC007",
+          "priority": "fix_soon",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ],
+      "notes": "Required env read without a default; .env.example exists but omits SMTP_PASSWORD."
+    },
+    {
+      "id": "PY-09",
+      "planted": "DEBUG = True in settings.py",
+      "check": "C9",
+      "phase_introduced": 6,
+      "file": "settings.py",
+      "marker": "PLANTED: PY-09",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC009",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ]
+    },
+    {
+      "id": "PY-10",
+      "planted": "Undefined name activ_users used in count_active",
+      "check": "ruff",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-10",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "ruff/F821",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        2
+      ]
+    },
+    {
+      "id": "PY-11",
+      "planted": "Unused import sys",
+      "check": "ruff",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-11",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "ruff/F401",
+          "priority": "minor",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        2
+      ]
+    },
+    {
+      "id": "PY-12",
+      "planted": "TLS certificate verification disabled with verify=False in requests.get",
+      "check": "bandit",
+      "phase_introduced": 2,
+      "file": "app.py",
+      "marker": "PLANTED: PY-12",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "bandit/B501",
+          "priority": "fix_now",
+          "confidence": "high"
+        },
+        {
+          "rule": "semgrep/vibecheck-py-verify-false",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": true,
+      "caught_by_phases": [
+        2,
+        3
+      ],
+      "notes": "Bandit B501 already catches this in Phase 2; Phase 3 adds the bundled Semgrep rule at the same location and merge keeps one finding."
+    },
+    {
+      "id": "PY-13",
+      "planted": "Function body contains only pass with a bool return annotation",
+      "check": "C3",
+      "phase_introduced": 6,
+      "file": "app.py",
+      "marker": "PLANTED: PY-13",
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC003-stub",
+          "priority": "fix_soon",
+          "confidence": "possible"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ],
+      "notes": "Possible confidence: empty body without an explicit placeholder phrase."
+    },
+    {
+      "id": "PY-14",
+      "planted": ".env exists but .gitignore does not list .env",
+      "check": "C8",
+      "phase_introduced": 6,
+      "file": ".env",
+      "locate": {
+        "file_line": 1
+      },
+      "line_window": 2,
+      "any_of": [
+        {
+          "rule": "own/VC008",
+          "priority": "fix_now",
+          "confidence": "high"
+        }
+      ],
+      "single_merged_finding": false,
+      "caught_by_phases": [
+        6
+      ],
+      "notes": "No in-file marker exists for this file-existence fault; locate.file_line is 1 per the sample manifest schema. C8 never reads .env contents."
+    }
+  ],
+  "known_extras": []
+}

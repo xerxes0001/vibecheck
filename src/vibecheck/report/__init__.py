@@ -1,6 +1,13 @@
-"""Report renderers."""
+"""Report renderers for VibeCheck."""
 
-from vibecheck.report.html import findings_as_json, render_html
-from vibecheck.report.text import render_report
+from __future__ import annotations
 
-__all__ = ["findings_as_json", "render_html", "render_report"]
+from .json_report import build_json_payload, render_json, write_json_report
+from .terminal import render_terminal
+
+__all__ = [
+    "build_json_payload",
+    "render_json",
+    "render_terminal",
+    "write_json_report",
+]

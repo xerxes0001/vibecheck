@@ -1,0 +1,10 @@
+{
+  "dependencies": [
+    {
+      "name": "idna",
+      "version": "3.10",
+      "vulns": []
+    }
+  ],
+  "fixes": []
+}

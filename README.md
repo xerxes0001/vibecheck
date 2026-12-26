@@ -1,82 +1,68 @@
 # VibeCheck
 
-VibeCheck is a small command-line tool that runs friendly security and code-quality checks on
-vibe-coded projects. You point it at a folder, and it writes a report that says what is broken,
-why it matters, and what to paste back into your AI to fix it.
+**Status: Phase 1 skeleton. Scanning is not implemented yet.**
 
-It is local and read-only: it reads your files, never imports or runs them, and installs nothing
-into your project.
+VibeCheck is an open-source command-line tool (planned v0.1.0) for people who build
+apps by asking AI and cannot read code well. Point it at a project folder and it will
+produce a report that says what is broken, why it matters, and what to paste back into
+an AI coding tool to fix it.
 
-## Run it
+The core idea: proven static analysis scanners and clear rules find problems, and AI
+(optional, local Ollama) only rewrites the explanations in simpler words. AI never
+finds, adds, removes, or re-ranks findings. VibeCheck is not a substitute for testing:
+it cannot prove an app is bug-free or that it does what the user wanted.
 
-```bash
-pip install -e ".[dev]"
-vibecheck doctor
-vibecheck scan samples/leaky_app
-python -m pytest tests -q
+## What exists right now
+
+This repository currently contains only the Phase 1 skeleton:
+
+- `vibecheck --version` prints `vibecheck 0.1.0`.
+- `vibecheck --help`, `vibecheck scan --help`, and `vibecheck doctor --help` print usage.
+- `vibecheck doctor [--json]` shows which external scanners, Node.js/npm, and optional
+  local Ollama are installed, with install hints. It never installs anything.
+- `vibecheck scan <folder> ...` is a **placeholder**. It accepts the planned flags but
+  prints a notice to standard error and exits with code 1. Nothing is scanned, no report
+  is written, and nothing in the folder is created or changed.
+
+Scanning, external runners, own checks, secret masking, HTML/JSON reports, and local AI
+explanations are **not implemented yet** and do not work.
+
+## Planned usage (future phases)
+
+```
+vibecheck scan <folder> [--no-ai] [--json] [--offline] [--output DIR]
+                        [--ollama-model NAME] [--verbose]
+vibecheck doctor [--json]
+vibecheck --version
 ```
 
-`vibecheck scan <folder>` writes `vibecheck-report.html` in the folder you ran it from. Use
-`--out path/to/report.html` to put it somewhere else, and `--json` to also write `findings.json`.
-The report is never written inside the folder being scanned.
+Planned scope for v0.1.0:
 
-## Commands
+- Python and JavaScript/TypeScript projects, static analysis only, Windows-first and
+  portable to Linux/macOS.
+- External scanners (Ruff, Bandit, pip-audit, Gitleaks, Semgrep, ESLint, npm audit) plus
+  VibeCheck's own checks for common AI-coding mistakes and missing API routes.
+- One self-contained `report.html` saved outside the scanned folder, plus optional
+  `findings.json`.
+- Built-in plain-language templates for every rule; optional local Ollama rewrites that
+  never change which findings exist, their order, or their fix prompts.
 
-- `vibecheck doctor` checks which scanners are installed.
-- `vibecheck scan <path>` scans a project, prints a summary, and writes the HTML report.
+Planned safety rules: VibeCheck will never run, import, build, or install the scanned
+project; never load its configs or plugins; never modify the scanned folder; mask
+secrets; treat scanned text as untrusted data; and never send code or secrets to AI.
+Internet checks that send package names or dependency metadata will be disclosed and
+disabled by `--offline`. There is no telemetry.
 
-## What it checks
+## Development
 
-Five external scanners do the work, each driven through one shared subprocess helper in
-`runners/base.py`:
+- Python 3.11 or newer is required (built with Python 3.12).
+- Runtime dependencies are pinned in `pyproject.toml` (`jinja2`, `markupsafe`,
+  `packaging`).
+- Dev tools are pinned in `constraints-dev.txt` (`pytest`, `mypy`, `ruff`).
+- Source lives under `src/vibecheck/`. Phase 1 tests live under `tests/` and run
+  with `.venv/bin/python -m pytest`; scanner samples and full documentation are
+  added in later phases. Scanning is not implemented yet.
 
-- Ruff covers Python errors and code quality.
-- Bandit covers Python security problems.
-- pip-audit reports known vulnerabilities in the packages a `requirements.txt` declares. It runs
-  with `--disable-pip`, so it never builds an environment or installs the project's dependencies;
-  it only compares the declared versions against the advisory database.
-- Gitleaks finds hardcoded secrets.
-- Semgrep runs the rules bundled in `src/vibecheck/rules/semgrep.yml`, so a scan never contacts
-  the Semgrep registry. The rules cover the mistakes AI-written code tends to make: `eval`,
-  `exec`, shell commands built from strings, TLS checking turned off, Django `mark_safe`, debug
-  mode left on, `innerHTML`, and CORS open to every origin.
+## License
 
-When two scanners report the same hardcoded credential at the same line, `merge.py` keeps the
-secret finding and drops the duplicate, so one problem gets one card.
-
-### Secrets are never printed in full
-
-Gitleaks reports where a secret is and which rule matched. The value itself is shown as a short
-recognisable fragment, such as `AKIA************B3VC`, and the raw value is never written to the
-report. Bandit quotes the offending value back in its own messages, so those messages are masked
-the same way before they reach the report.
-
-If a runner's binary is not installed it reports status `missing` instead of raising. If a check
-does not apply to the project, or cannot run safely, the report says so and names the check
-instead of claiming a clean result.
-
-## The report
-
-One self-contained HTML file, with its styles and its copy buttons inline, so it opens by
-double-clicking and needs no network.
-
-- Three counts at the top, in plain words: Fix now, Fix soon, Minor.
-- A checks table naming which scanners ran, which were skipped and why.
-- One card per problem: where it is, what is wrong, what could happen, and a **Copy fix prompt**
-  button that puts a ready-to-paste instruction on the clipboard.
-- A short glossary explaining any technical word that appears in the findings.
-- A footer saying plainly what the report cannot tell you.
-
-Everything taken from the scanned project is escaped before it reaches the page.
-
-Detection lists the languages, frameworks and manifest files it finds in `pyproject.toml`,
-`requirements.txt` and `package.json`, and falls back to file extensions when a project has no
-manifest.
-
-There is no AI explanation layer yet, so `--no-ai` does nothing.
-
-Requires Python 3.11 or newer. The suite has 40 tests and runs with pytest.
-
-Two deliberately broken samples are included: `samples/insecure_app` for Python code problems and
-`samples/leaky_app` for leaked credentials and JavaScript risks. Both are handy for trying the
-scanner, and the tests use them.
+MIT. See [LICENSE](LICENSE).

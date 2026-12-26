@@ -1,0 +1,23 @@
+{
+  "errors": [
+    {
+      "filename": "PROJECT_ROOT/broken.py",
+      "reason": "RAW_ERROR_CANARY syntax error while parsing"
+    }
+  ],
+  "metrics": {},
+  "results": [
+    {
+      "filename": "PROJECT_ROOT/app.py",
+      "test_name": "try_except_pass",
+      "test_id": "B110",
+      "issue_severity": "LOW",
+      "issue_confidence": "HIGH",
+      "issue_text": "RAW_MESSAGE_CANARY Try, except, pass detected.",
+      "line_number": 5,
+      "line_range": [5, 7],
+      "code": "RAW_CODE_CANARY except Exception:\n    pass\n",
+      "more_info": "https://bandit.readthedocs.io/"
+    }
+  ]
+}

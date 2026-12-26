@@ -1,0 +1,2 @@
+# Deliberately vulnerable pin for VibeCheck tests. Do not install.
+requests==2.19.0  # PLANTED: PY-06

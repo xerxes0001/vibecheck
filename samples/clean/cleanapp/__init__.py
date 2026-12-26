@@ -1,0 +1,1 @@
+"""Clean sample application package."""
