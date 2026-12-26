@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vibecheck"
+version = "0.1.0"
+description = "Friendly security and code-quality checks for vibe-coded projects"
+requires-python = ">=3.11"
+dependencies = [
+    "click==8.1.8",
+    "rich==13.9.4",
+]
+
+[project.scripts]
+vibecheck = "vibecheck.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "ruff==0.8.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vibecheck"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
