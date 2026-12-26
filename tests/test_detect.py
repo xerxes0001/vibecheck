@@ -36,3 +36,24 @@ def test_detect_javascript_dir(tmp_path):
     assert result["languages"] == ["javascript"]
     assert result["frameworks"] == ["react", "next", "express"]
     assert result["package_files"] == ["package.json"]
+
+
+def test_detect_falls_back_to_extensions_without_manifest(tmp_path):
+    (tmp_path / "app.py").write_text("print('hi')\n", encoding="utf-8")
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "util.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = detect(tmp_path)
+
+    assert result["languages"] == ["python"]
+    assert result["package_files"] == []
+
+
+def test_detect_ignores_vendored_directories(tmp_path):
+    (tmp_path / "app.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "lib.js").write_text("var x = 1;\n", encoding="utf-8")
+
+    result = detect(tmp_path)
+
+    assert result["languages"] == ["python"]
