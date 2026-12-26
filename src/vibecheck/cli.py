@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import shutil
+from pathlib import Path
 
 import click
 from rich.console import Console
 
 from vibecheck import __version__
+from vibecheck.detect import detect
+from vibecheck.report import render_report
+from vibecheck.runners import bandit_runner, ruff_runner
 
 SCANNERS = ("ruff", "bandit", "pip-audit", "semgrep", "gitleaks", "eslint", "npm")
 
@@ -30,6 +34,28 @@ def doctor() -> None:
             console.print(f"  {scanner}: [green]installed[/green] ({location})")
         else:
             console.print(f"  {scanner}: [yellow]missing[/yellow]")
+
+
+@main.command()
+@click.argument("path", type=click.Path(exists=True, path_type=Path))
+@click.option("--no-ai", is_flag=True, help="Skip AI explanations (reserved for a future release).")
+@click.option(
+    "--json",
+    "json_output",
+    is_flag=True,
+    help="Emit JSON output (reserved for a future release).",
+)
+def scan(path: Path, no_ai: bool, json_output: bool) -> None:
+    """Scan PATH for security and code-quality issues."""
+    # --no-ai and --json are accepted for forward compatibility but are no-ops
+    # in this phase.
+    _ = (no_ai, json_output)
+
+    detected = detect(path)
+    findings = []
+    for runner in (ruff_runner, bandit_runner):
+        findings.extend(runner.run(path))
+    render_report(findings, console=console, root=path, detected=detected)
 
 
 if __name__ == "__main__":
