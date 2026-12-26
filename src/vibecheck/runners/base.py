@@ -6,16 +6,18 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Literal, Protocol, Sequence, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from vibecheck.models import Finding
 
 # "ran": the tool produced output we could parse.
 # "missing": the tool binary could not be found.
 # "failed": the tool timed out, crashed, or produced unparseable output.
-Status = Literal["ran", "missing", "failed"]
+# "skipped": the check did not apply to this project, so it was not run.
+Status = Literal["ran", "missing", "failed", "skipped"]
 
 
 @dataclass
