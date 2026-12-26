@@ -70,6 +70,7 @@ def run_tool(
     parse: Callable[[str], list[Finding]] | None = None,
     *,
     timeout: float = 60.0,
+    cwd: str | Path | None = None,
 ) -> ToolResult:
     """Run *command*, capture stdout, and never raise on tool errors.
 
@@ -93,6 +94,7 @@ def run_tool(
             text=True,
             timeout=timeout,
             check=False,
+            cwd=str(cwd) if cwd is not None else None,
         )
     except FileNotFoundError:
         return ToolResult(status="missing")
