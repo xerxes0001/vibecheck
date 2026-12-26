@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from vibecheck.masking import mask_quoted_secrets
 from vibecheck.models import Confidence, Finding, Severity
 from vibecheck.runners.base import ToolResult, relative_path, run_tool
 
@@ -34,18 +35,22 @@ _TEST_IMPACT: dict[str, str] = {
 def _parse_bandit_output(root: str | Path, stdout: str) -> list[Finding]:
     payload = json.loads(stdout or "{}")
     if not isinstance(payload, dict):
-        raise ValueError("unexpected bandit JSON output")
+        raise TypeError("unexpected bandit JSON output")
 
     issues = payload.get("results") or []
     if not isinstance(issues, list):
-        raise ValueError("unexpected bandit results")
+        raise TypeError("unexpected bandit results")
 
     findings: list[Finding] = []
     for issue in issues:
         if not isinstance(issue, dict):
             continue
         rule = str(issue.get("test_id") or "bandit")
-        message = str(issue.get("issue_text") or f"Bandit check {rule} failed")
+        # Bandit quotes the offending value in its message, so a hardcoded
+        # password arrives here in full. Mask it before it goes any further.
+        message = mask_quoted_secrets(
+            str(issue.get("issue_text") or f"Bandit check {rule} failed")
+        )
         filename = relative_path(issue.get("filename"), root)
         raw_line = issue.get("line_number")
         line_number = raw_line if isinstance(raw_line, int) else None
@@ -65,9 +70,6 @@ def _parse_bandit_output(root: str | Path, stdout: str) -> list[Finding]:
             "If exploited, this weakness could compromise the application or its data.",
         )
         explanation = message
-        more_info = issue.get("more_info")
-        if more_info:
-            explanation = f"{message} ({more_info})"
 
         findings.append(
             Finding(
