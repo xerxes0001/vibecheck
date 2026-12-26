@@ -9,6 +9,7 @@ import click
 from rich.console import Console
 
 from vibecheck import __version__
+from vibecheck.checks import run_checks
 from vibecheck.detect import detect
 from vibecheck.merge import dedupe_secrets
 from vibecheck.report import findings_as_json, render_html, render_report
@@ -76,6 +77,11 @@ def doctor() -> None:
     help="Also write findings.json next to the report.",
 )
 @click.option(
+    "--offline",
+    is_flag=True,
+    help="Skip the checks that need the network (package existence).",
+)
+@click.option(
     "--out",
     "out_path",
     type=click.Path(path_type=Path),
@@ -83,7 +89,9 @@ def doctor() -> None:
     help="Where to write the HTML report. Defaults to vibecheck-report.html "
     "in the current folder.",
 )
-def scan(path: Path, no_ai: bool, json_output: bool, out_path: Path | None) -> None:
+def scan(
+    path: Path, no_ai: bool, json_output: bool, offline: bool, out_path: Path | None
+) -> None:
     """Scan PATH for security and code-quality issues."""
     # --no-ai is accepted for forward compatibility and is a no-op until the
     # local model work lands.
@@ -108,6 +116,10 @@ def scan(path: Path, no_ai: bool, json_output: bool, out_path: Path | None) -> N
             reason = _first_useful_line(result.stderr)
         checks.append((runner.name, result.status, reason))
         findings.extend(result.findings)
+    check_findings, check_statuses = run_checks(path, offline=offline)
+    findings.extend(check_findings)
+    checks.extend(check_statuses)
+
     findings = dedupe_secrets(findings)
 
     render_report(
