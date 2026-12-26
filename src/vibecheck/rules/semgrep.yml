@@ -1,0 +1,73 @@
+# Bundled Semgrep rules for mistakes that are common in AI-generated code.
+# Kept in the package so a scan needs no network access and no registry.
+rules:
+  - id: vibecheck.python.eval
+    languages: [python]
+    message: eval() runs whatever text it is given as code.
+    severity: ERROR
+    pattern: eval(...)
+
+  - id: vibecheck.python.exec
+    languages: [python]
+    message: exec() runs whatever text it is given as code.
+    severity: ERROR
+    pattern: exec(...)
+
+  - id: vibecheck.python.subprocess-shell-true
+    languages: [python]
+    message: A shell command is built from a string with shell=True, so any input in that string runs as a command.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run(..., shell=True, ...)
+          - pattern: subprocess.call(..., shell=True, ...)
+          - pattern: subprocess.Popen(..., shell=True, ...)
+          - pattern: os.system(...)
+
+  - id: vibecheck.python.tls-verify-disabled
+    languages: [python]
+    message: TLS certificate checking is turned off, so the connection can be intercepted.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: requests.$METHOD(..., verify=False, ...)
+          - pattern: $SESSION.$METHOD(..., verify=False, ...)
+
+  - id: vibecheck.python.django-mark-safe
+    languages: [python]
+    message: mark_safe() tells Django the text is trusted HTML, so anything a user controls in it runs in the page.
+    severity: WARNING
+    pattern: django.utils.safestring.mark_safe(...)
+
+  - id: vibecheck.python.debug-true
+    languages: [python]
+    message: Debug mode is switched on, which shows internal details and can expose a code console.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $APP.run(..., debug=True, ...)
+          - pattern: DEBUG = True
+
+  - id: vibecheck.javascript.innerhtml
+    languages: [javascript, typescript]
+    message: Writing to innerHTML renders whatever text it is given as HTML, so untrusted text becomes markup and scripts.
+    severity: ERROR
+    pattern-either:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern: $EL.outerHTML = $VALUE
+
+  - id: vibecheck.javascript.child-process-exec
+    languages: [javascript, typescript]
+    message: A shell command is built from a string, so any input in that string runs as a command.
+    severity: ERROR
+    pattern-either:
+      - pattern: child_process.exec(...)
+      - pattern: exec(...)
+
+  - id: vibecheck.javascript.cors-open
+    languages: [javascript, typescript]
+    message: CORS is open to every origin, so any website can call this API as the signed-in user.
+    severity: WARNING
+    pattern-either:
+      - pattern: 'cors({origin: "*", ...})'
+      - pattern: $APP.use(cors())
