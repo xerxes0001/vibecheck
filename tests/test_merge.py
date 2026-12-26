@@ -60,3 +60,28 @@ def test_two_gitleaks_findings_both_survive():
     ]
 
     assert len(dedupe_secrets(findings)) == 2
+
+
+def test_own_secret_check_beats_bandit_at_the_same_line():
+    findings = [
+        make("vibecheck", "hardcoded-secret", 11, Severity.CRITICAL),
+        make("bandit", "B105", 11, Severity.LOW),
+    ]
+
+    kept = dedupe_secrets(findings)
+
+    assert len(kept) == 1
+    assert kept[0].tool == "vibecheck"
+
+
+def test_swallowed_error_is_collapsed_across_tools():
+    findings = [
+        make("vibecheck", "swallowed-error", 27, Severity.MEDIUM),
+        make("bandit", "B110", 27, Severity.LOW),
+        make("eslint", "no-empty", 27, Severity.LOW),
+    ]
+
+    kept = dedupe_secrets(findings)
+
+    assert len(kept) == 1
+    assert kept[0].rule == "swallowed-error"
