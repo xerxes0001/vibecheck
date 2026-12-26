@@ -27,14 +27,26 @@ The report is never written inside the folder being scanned.
 
 ## What it checks
 
-Five external scanners do the work, each driven through one shared subprocess helper in
+Seven external scanners do the work, each driven through one shared subprocess helper in
 `runners/base.py`:
 
-- Ruff covers Python errors and code quality.
-- Bandit covers Python security problems.
+Python:
+
+- Ruff covers errors and code quality.
+- Bandit covers security problems.
 - pip-audit reports known vulnerabilities in the packages a `requirements.txt` declares. It runs
   with `--disable-pip`, so it never builds an environment or installs the project's dependencies;
   it only compares the declared versions against the advisory database.
+
+JavaScript and TypeScript:
+
+- ESLint runs the configuration bundled in `src/vibecheck/rules/eslint.config.mjs`. Only core
+  rules are used, so a scan needs no plugins, no install step and no network.
+- npm audit reports known vulnerabilities in a project's npm packages. It runs only when a
+  `package-lock.json` already exists, because it must not install anything to create one.
+
+Both:
+
 - Gitleaks finds hardcoded secrets.
 - Semgrep runs the rules bundled in `src/vibecheck/rules/semgrep.yml`, so a scan never contacts
   the Semgrep registry. The rules cover the mistakes AI-written code tends to make: `eval`,
@@ -75,8 +87,13 @@ manifest.
 
 There is no AI explanation layer yet, so `--no-ai` does nothing.
 
-Requires Python 3.11 or newer. The suite has 40 tests and runs with pytest.
+Requires Python 3.11 or newer, and Node.js if you want the JavaScript checks. The suite has 49
+tests and runs with pytest.
 
-Two deliberately broken samples are included: `samples/insecure_app` for Python code problems and
-`samples/leaky_app` for leaked credentials and JavaScript risks. Both are handy for trying the
-scanner, and the tests use them.
+Four deliberately broken samples are included, and the tests use all of them:
+
+- `samples/insecure_app` for Python code problems.
+- `samples/leaky_app` for leaked credentials and JavaScript risks.
+- `samples/insecure_js` for JavaScript mistakes: `eval`, `==`, an empty `catch`, unused
+  variables, a duplicate key and unreachable code.
+- `samples/vulnerable_js` for an out-of-date npm dependency.
