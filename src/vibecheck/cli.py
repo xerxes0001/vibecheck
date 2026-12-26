@@ -10,7 +10,8 @@ from rich.console import Console
 
 from vibecheck import __version__
 from vibecheck.detect import detect
-from vibecheck.report import render_report
+from vibecheck.merge import dedupe_secrets
+from vibecheck.report import findings_as_json, render_html, render_report
 from vibecheck.runners import (
     bandit_runner,
     gitleaks_runner,
@@ -22,6 +23,15 @@ from vibecheck.runners import (
 SCANNERS = ("ruff", "bandit", "pip-audit", "semgrep", "gitleaks", "eslint", "npm")
 
 console = Console()
+
+
+def _is_inside(candidate: Path, folder: Path) -> bool:
+    """True when *candidate* sits inside *folder*."""
+    try:
+        candidate.relative_to(folder.resolve())
+    except ValueError:
+        return False
+    return True
 
 
 @click.group()
@@ -49,13 +59,21 @@ def doctor() -> None:
     "--json",
     "json_output",
     is_flag=True,
-    help="Emit JSON output (reserved for a future release).",
+    help="Also write findings.json next to the report.",
 )
-def scan(path: Path, no_ai: bool, json_output: bool) -> None:
+@click.option(
+    "--out",
+    "out_path",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Where to write the HTML report. Defaults to vibecheck-report.html "
+    "in the current folder.",
+)
+def scan(path: Path, no_ai: bool, json_output: bool, out_path: Path | None) -> None:
     """Scan PATH for security and code-quality issues."""
-    # --no-ai and --json are accepted for forward compatibility but are no-ops
-    # in this phase.
-    _ = (no_ai, json_output)
+    # --no-ai is accepted for forward compatibility and is a no-op until the
+    # local model work lands.
+    _ = no_ai
 
     detected = detect(path)
     findings = []
@@ -67,6 +85,8 @@ def scan(path: Path, no_ai: bool, json_output: bool) -> None:
             reason = (result.stderr or "").strip().splitlines()[0][:120] if result.stderr else ""
         checks.append((runner.name, result.status, reason))
         findings.extend(result.findings)
+    findings = dedupe_secrets(findings)
+
     render_report(
         findings,
         console=console,
@@ -74,6 +94,28 @@ def scan(path: Path, no_ai: bool, json_output: bool) -> None:
         detected=detected,
         checks=checks,
     )
+
+    report_path = (out_path or Path.cwd() / "vibecheck-report.html").resolve()
+    if _is_inside(report_path, path):
+        # The scanned folder is never written to.
+        raise click.ClickException(
+            f"refusing to write the report inside the scanned folder: {report_path}"
+        )
+
+    report_path.write_text(
+        render_html(findings, root=path, detected=detected, checks=checks),
+        encoding="utf-8",
+    )
+    console.print(f"[green]Report written to[/green] {report_path}")
+
+    if json_output:
+        json_path = report_path.with_name("findings.json")
+        if _is_inside(json_path, path):
+            raise click.ClickException(
+                f"refusing to write findings.json inside the scanned folder: {json_path}"
+            )
+        json_path.write_text(findings_as_json(findings), encoding="utf-8")
+        console.print(f"[green]Findings written to[/green] {json_path}")
 
 
 if __name__ == "__main__":
