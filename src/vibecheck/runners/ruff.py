@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from vibecheck.masking import mask_quoted_secrets
 from vibecheck.models import Confidence, Finding, Severity
 from vibecheck.runners.base import ToolResult, relative_path, run_tool
 
@@ -29,8 +30,10 @@ _RULE_SEVERITY: dict[str, Severity] = {
 # (plain explanation, what could happen) for rules we can explain plainly.
 _RULE_INFO: dict[str, tuple[str, str]] = {
     "E722": (
-        "A bare `except:` catches every exception, including KeyboardInterrupt and SystemExit, "
-        "and silently hides real errors.",
+        (
+            "A bare `except:` catches every exception, including KeyboardInterrupt and "
+            "SystemExit, and silently hides real errors."
+        ),
         "Bugs and failures can be swallowed silently, making problems hard to diagnose.",
     ),
     "E999": (
@@ -55,8 +58,10 @@ _RULE_INFO: dict[str, tuple[str, str]] = {
     ),
     "S101": (
         "An `assert` statement is used in application code.",
-        "Asserts are stripped when Python runs with optimisation and should not enforce "
-        "security or validation checks.",
+        (
+            "Asserts are stripped when Python runs with optimisation and should not enforce "
+            "security or validation checks."
+        ),
     ),
     "S105": (
         "A hardcoded password or secret string was found in source code.",
@@ -84,7 +89,7 @@ def _severity_for_rule(code: str, raw_severity: object = None) -> Severity:
         return _RULE_SEVERITY[normalized]
     if normalized.startswith("S"):
         return Severity.HIGH
-    if normalized.startswith("E9") or normalized.startswith("F82"):
+    if normalized.startswith(("E9", "F82")):
         return Severity.HIGH
     if normalized.startswith("F"):
         return Severity.MEDIUM
@@ -108,14 +113,16 @@ def _explain_rule(code: str, message: str) -> tuple[str, str]:
 def _parse_ruff_output(root: str | Path, stdout: str) -> list[Finding]:
     diagnostics = json.loads(stdout or "[]")
     if not isinstance(diagnostics, list):
-        raise ValueError("unexpected ruff JSON output")
+        raise TypeError("unexpected ruff JSON output")
 
     findings: list[Finding] = []
     for diagnostic in diagnostics:
         if not isinstance(diagnostic, dict):
             continue
         code = str(diagnostic.get("code") or "ruff")
-        message = str(diagnostic.get("message") or f"Ruff rule {code}")
+        message = mask_quoted_secrets(
+            str(diagnostic.get("message") or f"Ruff rule {code}")
+        )
         location = diagnostic.get("location") or {}
         line = location.get("row") if isinstance(location, dict) else None
         line_number = line if isinstance(line, int) else None
