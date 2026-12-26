@@ -17,8 +17,9 @@ python -m pytest tests -q
 ```
 
 `vibecheck scan <folder>` writes `vibecheck-report.html` in the folder you ran it from. Use
-`--out path/to/report.html` to put it somewhere else, and `--json` to also write `findings.json`.
-The report is never written inside the folder being scanned.
+`--out path/to/report.html` to put it somewhere else, `--json` to also write `findings.json`, and
+`--offline` to skip the one check that needs the network. The report is never written inside the
+folder being scanned.
 
 ## Commands
 
@@ -53,8 +54,29 @@ Both:
   `exec`, shell commands built from strings, TLS checking turned off, Django `mark_safe`, debug
   mode left on, `innerHTML`, and CORS open to every origin.
 
-When two scanners report the same hardcoded credential at the same line, `merge.py` keeps the
-secret finding and drops the duplicate, so one problem gets one card.
+### Nine checks of our own
+
+Scanners do not look for the mistakes that are specific to code written by asking an AI for it, so
+`src/vibecheck/checks/` has nine rules of our own. Each one has a test that should trigger it and a
+test that should not.
+
+1. **undeclared-imports** finds a package the code imports but the project never declares.
+2. **nonexistent-packages** finds a declared package that does not exist on PyPI or npm, which is
+   usually a name an AI invented. Only the package names are sent, never any code, and `--offline`
+   skips this check entirely.
+3. **placeholders** finds `TODO` markers and functions whose whole body is `pass` or
+   `NotImplementedError`.
+4. **swallowed-errors** finds an `except` or `catch` block that catches an error and does nothing.
+5. **hardcoded-secrets** finds a password, key or token written into the code as a literal.
+6. **orphan-api-routes** finds a frontend call to an API route the backend never defines. It says
+   "Possible" because the route may be defined somewhere the check cannot see.
+7. **env-missing-from-example** finds an environment variable the code reads but `.env.example`
+   does not list.
+8. **env-not-ignored** finds a real `.env` file that `.gitignore` does not exclude.
+9. **debug-and-cors** finds a debug switch left on, or CORS open to every origin.
+
+When several tools report the same problem at the same line, `merge.py` keeps the most useful one,
+so one problem gets one card.
 
 ### Secrets are never printed in full
 
@@ -87,7 +109,7 @@ manifest.
 
 There is no AI explanation layer yet, so `--no-ai` does nothing.
 
-Requires Python 3.11 or newer, and Node.js if you want the JavaScript checks. The suite has 49
+Requires Python 3.11 or newer, and Node.js if you want the JavaScript checks. The suite has 71
 tests and runs with pytest.
 
 Four deliberately broken samples are included, and the tests use all of them:
@@ -97,3 +119,4 @@ Four deliberately broken samples are included, and the tests use all of them:
 - `samples/insecure_js` for JavaScript mistakes: `eval`, `==`, an empty `catch`, unused
   variables, a duplicate key and unreachable code.
 - `samples/vulnerable_js` for an out-of-date npm dependency.
+- `samples/messy_app` for all nine of the checks above, firing at once.
