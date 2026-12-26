@@ -11,7 +11,7 @@ from rich.console import Console
 from vibecheck import __version__
 from vibecheck.detect import detect
 from vibecheck.report import render_report
-from vibecheck.runners import bandit_runner, ruff_runner
+from vibecheck.runners import bandit_runner, pip_audit_runner, ruff_runner
 
 SCANNERS = ("ruff", "bandit", "pip-audit", "semgrep", "gitleaks", "eslint", "npm")
 
@@ -53,9 +53,21 @@ def scan(path: Path, no_ai: bool, json_output: bool) -> None:
 
     detected = detect(path)
     findings = []
-    for runner in (ruff_runner, bandit_runner):
-        findings.extend(runner.run(path))
-    render_report(findings, console=console, root=path, detected=detected)
+    checks: list[tuple[str, str, str]] = []
+    for runner in (ruff_runner, bandit_runner, pip_audit_runner):
+        result = runner.run_with_status(path)
+        reason = ""
+        if result.status != "ran":
+            reason = (result.stderr or "").strip().splitlines()[0][:120] if result.stderr else ""
+        checks.append((runner.name, result.status, reason))
+        findings.extend(result.findings)
+    render_report(
+        findings,
+        console=console,
+        root=path,
+        detected=detected,
+        checks=checks,
+    )
 
 
 if __name__ == "__main__":
