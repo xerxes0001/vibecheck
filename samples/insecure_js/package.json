@@ -1,0 +1,7 @@
+{
+  "name": "insecure-js-sample",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Deliberately buggy JavaScript sample used by VibeCheck's tests."
+}
