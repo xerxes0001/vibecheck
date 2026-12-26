@@ -14,7 +14,9 @@ from vibecheck.merge import dedupe_secrets
 from vibecheck.report import findings_as_json, render_html, render_report
 from vibecheck.runners import (
     bandit_runner,
+    eslint_runner,
     gitleaks_runner,
+    npm_audit_runner,
     pip_audit_runner,
     ruff_runner,
     semgrep_runner,
@@ -23,6 +25,18 @@ from vibecheck.runners import (
 SCANNERS = ("ruff", "bandit", "pip-audit", "semgrep", "gitleaks", "eslint", "npm")
 
 console = Console()
+
+
+def _first_useful_line(stderr: str | None) -> str:
+    """Pick the line of a tool's error output that actually says something."""
+    lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
+    if not lines:
+        return ""
+    for line in lines:
+        lowered = line.lower()
+        if "error" in lowered or "cannot" in lowered or "not found" in lowered:
+            return line[:160]
+    return lines[-1][:160]
 
 
 def _is_inside(candidate: Path, folder: Path) -> bool:
@@ -78,11 +92,20 @@ def scan(path: Path, no_ai: bool, json_output: bool, out_path: Path | None) -> N
     detected = detect(path)
     findings = []
     checks: list[tuple[str, str, str]] = []
-    for runner in (ruff_runner, bandit_runner, pip_audit_runner, gitleaks_runner, semgrep_runner):
+    runners = (
+        ruff_runner,
+        bandit_runner,
+        pip_audit_runner,
+        gitleaks_runner,
+        semgrep_runner,
+        eslint_runner,
+        npm_audit_runner,
+    )
+    for runner in runners:
         result = runner.run_with_status(path)
         reason = ""
         if result.status != "ran":
-            reason = (result.stderr or "").strip().splitlines()[0][:120] if result.stderr else ""
+            reason = _first_useful_line(result.stderr)
         checks.append((runner.name, result.status, reason))
         findings.extend(result.findings)
     findings = dedupe_secrets(findings)
