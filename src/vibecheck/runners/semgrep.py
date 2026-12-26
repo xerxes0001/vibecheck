@@ -21,6 +21,52 @@ _SEVERITY: dict[str, Severity] = {
 }
 
 
+# What each bundled rule actually means for the person running the app.
+_RULE_IMPACT: dict[str, str] = {
+    "python.eval": (
+        "Anyone who can influence that text can run their own code on this machine "
+        "or server, not just the code you wrote."
+    ),
+    "python.exec": (
+        "Anyone who can influence that text can run their own code on this machine "
+        "or server, not just the code you wrote."
+    ),
+    "python.subprocess-shell-true": (
+        "Anything a user types into that command is run by the operating system, so "
+        "a value like ; rm -rf / becomes a real command."
+    ),
+    "python.tls-verify-disabled": (
+        "The connection is no longer checked, so anyone on the network path can read "
+        "or change what passes through it, including passwords and tokens."
+    ),
+    "python.django-mark-safe": (
+        "Text a user controls is treated as trusted HTML, so it can run scripts in "
+        "other visitors' browsers."
+    ),
+    "python.debug-true": (
+        "Visitors see internal file paths and error detail, and on some setups the "
+        "debug console lets them run code on the server."
+    ),
+    "javascript.innerhtml": (
+        "Text a user controls is rendered as HTML, so it can run scripts in other "
+        "visitors' browsers."
+    ),
+    "javascript.child-process-exec": (
+        "Anything a user types into that command is run by the operating system, so a "
+        "value like ; rm -rf / becomes a real command."
+    ),
+    "javascript.cors-open": (
+        "Any website can call this API using a signed-in visitor's session and read "
+        "the answer, so another site can act as your users."
+    ),
+}
+
+_DEFAULT_IMPACT = (
+    "Left as it is, this pattern can let someone else run code, read data or reach "
+    "services they should not."
+)
+
+
 def _short_rule(check_id: str) -> str:
     """Trim Semgrep's config-path prefix down to the rule's own name."""
     marker = "vibecheck."
@@ -69,10 +115,7 @@ def _parse_semgrep_output(root: str | Path, stdout: str) -> list[Finding]:
                 line=line_number,
                 snippet="",
                 plain_explanation=message,
-                what_could_happen=(
-                    "Left as it is, this pattern can let someone else run code, read "
-                    "data or reach services they should not."
-                ),
+                what_could_happen=_RULE_IMPACT.get(rule, _DEFAULT_IMPACT),
                 fix_prompt=(
                     f"In {location}, {message} Fix only this issue, do not change other "
                     "behaviour, then tell me in simple words what you changed and how I "
