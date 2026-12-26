@@ -1,0 +1,9 @@
+{
+  "name": "vulnerable-js-sample",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Deliberately out-of-date dependency used by VibeCheck's tests.",
+  "dependencies": {
+    "lodash": "4.17.15"
+  }
+}
