@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 from vibecheck.checks.base import (
-    SourceFile,
     fix_prompt_for,
     iter_files,
     make_finding,
