@@ -46,7 +46,6 @@ class SwallowedErrorsCheck:
                 if not _handler_is_silent(node):
                     continue
                 location = f"{source.relative}:{node.lineno}"
-                caught = node.type is None and "everything" or "this error"
                 findings.append(
                     make_finding(
                         check=self.name,
