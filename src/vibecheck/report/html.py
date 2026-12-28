@@ -191,6 +191,11 @@ def _finding_html(finding: Finding, number: int) -> str:
     if finding.what_could_happen:
         parts.append('<div class="label">What could happen</div>')
         parts.append(f"<p>{escape(finding.what_could_happen)}</p>")
+    if finding.explained_by:
+        parts.append(
+            '<p class="sub" style="margin:0 0 8px;font-size:13px">'
+            f"Put in simpler words by {escape(finding.explained_by)} on this computer.</p>"
+        )
 
     target = f"fix-{number}"
     parts.append(
@@ -291,12 +296,23 @@ def render_html(
             out.append(f"<li><strong>{escape(term)}</strong>: {escape(text)}</li>")
         out.append("</ul></div>")
 
+    explained = sorted({item.explained_by for item in findings if item.explained_by})
+    if explained:
+        privacy = (
+            "Nothing in this report left this computer. A local model ("
+            + escape(", ".join(explained))
+            + ") rewrote some of the wording, and it runs on this machine."
+        )
+    else:
+        privacy = (
+            "Nothing in this report was sent anywhere. It was written on this computer."
+        )
+
     out.append(
         '<footer><p>VibeCheck runs scanners that already exist and explains what they '
         "found. It cannot prove the project is free of problems, and it cannot tell you "
         "whether the project does what you wanted it to do.</p>"
-        "<p>Nothing in this report was sent anywhere. It was written on this "
-        "computer.</p></footer>"
+        f"<p>{privacy}</p></footer>"
     )
     out.extend(["</div>", f"<script>{_SCRIPT}</script>", "</body>", "</html>", ""])
     return "\n".join(out)
@@ -319,6 +335,7 @@ def findings_as_json(findings: Sequence[Finding]) -> str:
                 "plain_explanation": finding.plain_explanation,
                 "what_could_happen": finding.what_could_happen,
                 "fix_prompt": finding.fix_prompt,
+                "explained_by": finding.explained_by,
             }
             for finding in findings
         ],
