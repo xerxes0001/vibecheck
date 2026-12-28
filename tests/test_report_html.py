@@ -112,6 +112,7 @@ def test_json_export_contains_every_field():
         "plain_explanation",
         "what_could_happen",
         "fix_prompt",
+        "explained_by",
     }
 
 
