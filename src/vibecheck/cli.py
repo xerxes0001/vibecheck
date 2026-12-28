@@ -11,6 +11,7 @@ from rich.console import Console
 from vibecheck import __version__
 from vibecheck.checks import run_checks
 from vibecheck.detect import detect
+from vibecheck.explain import DEFAULT_MODEL, DEFAULT_URL, explain_findings
 from vibecheck.merge import dedupe_secrets
 from vibecheck.report import findings_as_json, render_html, render_report
 from vibecheck.runners import (
@@ -69,7 +70,23 @@ def doctor() -> None:
 
 @main.command()
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
-@click.option("--no-ai", is_flag=True, help="Skip AI explanations (reserved for a future release).")
+@click.option(
+    "--no-ai",
+    is_flag=True,
+    help="Keep the built-in explanations and do not ask a local model to rewrite them.",
+)
+@click.option(
+    "--ai-model",
+    default=DEFAULT_MODEL,
+    show_default=True,
+    help="Ollama model used to rewrite explanations in simpler words.",
+)
+@click.option(
+    "--ollama-url",
+    default=DEFAULT_URL,
+    show_default=True,
+    help="Where the local Ollama server is listening.",
+)
 @click.option(
     "--json",
     "json_output",
@@ -90,13 +107,15 @@ def doctor() -> None:
     "in the current folder.",
 )
 def scan(
-    path: Path, no_ai: bool, json_output: bool, offline: bool, out_path: Path | None
+    path: Path,
+    no_ai: bool,
+    ai_model: str,
+    ollama_url: str,
+    json_output: bool,
+    offline: bool,
+    out_path: Path | None,
 ) -> None:
     """Scan PATH for security and code-quality issues."""
-    # --no-ai is accepted for forward compatibility and is a no-op until the
-    # local model work lands.
-    _ = no_ai
-
     detected = detect(path)
     findings = []
     checks: list[tuple[str, str, str]] = []
@@ -121,6 +140,15 @@ def scan(
     checks.extend(check_statuses)
 
     findings = dedupe_secrets(findings)
+
+    explained = explain_findings(
+        findings,
+        enabled=not no_ai,
+        model=ai_model,
+        url=ollama_url,
+    )
+    findings = explained.findings
+    checks.append(("ai-explanations", explained.status, explained.reason))
 
     render_report(
         findings,
