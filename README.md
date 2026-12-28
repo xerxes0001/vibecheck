@@ -107,7 +107,22 @@ Detection lists the languages, frameworks and manifest files it finds in `pyproj
 `requirements.txt` and `package.json`, and falls back to file extensions when a project has no
 manifest.
 
-There is no AI explanation layer yet, so `--no-ai` does nothing.
+### Optional plain-language explanations
+
+Every finding already carries a written explanation, so the tool works with no AI at all. If
+[Ollama](https://ollama.com) is running on the same machine, `vibecheck scan` asks the local model to
+rewrite each explanation more simply:
+
+```bash
+ollama pull llama3.2
+vibecheck scan myapp
+```
+
+The model may only rewrite words. It cannot add a finding, remove one, change a severity or change
+the order, and the report says which findings were rewritten and by which model. `--no-ai` keeps
+the built-in explanations, `--ai-model` picks the model and `--ollama-url` says where Ollama is
+listening. If no local model is running, the scan carries on without it and the checks table says so
+instead of pretending the AI ran.
 
 Requires Python 3.11 or newer, and Node.js if you want the JavaScript checks. The suite has 71
 tests and runs with pytest.
