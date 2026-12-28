@@ -40,3 +40,6 @@ class Finding:
     plain_explanation: str
     what_could_happen: str
     fix_prompt: str
+    # The local model that rewrote plain_explanation, when one did. Empty means
+    # the explanation is the template the runner or check wrote itself.
+    explained_by: str = ""
