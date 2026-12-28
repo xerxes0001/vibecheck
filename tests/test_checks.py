@@ -15,6 +15,7 @@ from vibecheck.checks.swallowed_errors import SwallowedErrorsCheck
 from vibecheck.checks.undeclared_imports import UndeclaredImportsCheck
 
 SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "messy_app"
+CLEAN = Path(__file__).resolve().parents[1] / "samples" / "clean_app"
 
 
 def write(tmp_path, name, text):
@@ -218,3 +219,13 @@ def test_offline_skips_the_package_lookup():
 
     by_name = {name: status for name, status, _ in statuses}
     assert by_name["nonexistent-packages"] == "skipped"
+
+
+# No false alarms
+
+
+def test_the_clean_sample_produces_no_findings():
+    findings, statuses = run_checks(CLEAN, offline=True)
+
+    assert findings == []
+    assert any(status == "ran" for _, status, _ in statuses)
