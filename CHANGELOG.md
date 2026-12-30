@@ -8,6 +8,8 @@ versioning.
 
 ### Added
 
+- `tour --start FILE --to FILE` finds the shortest local import path and shows
+  the source line for each hop in the terminal and JSON.
 - `vibecheck tour` prints a ranked, offline reading guide. Use `--start FILE` to
   follow local imports, `--limit` to choose the length, or `--json` for scripts.
 

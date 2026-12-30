@@ -68,3 +68,41 @@ def test_tour_warns_when_index_is_incomplete(tmp_path):
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
     assert payload["incomplete"] and payload["warnings"]
+
+
+def test_targeted_tour_prefers_shortest_route_and_points_to_import_lines(tmp_path):
+    for name, text in {
+        "main.py": "import alpha\nimport zeta\nimport beta\n",
+        "alpha.py": "import main\nimport middle\n",
+        "middle.py": "import end\n",
+        "beta.py": "# preferred on ties\nimport end\n",
+        "zeta.py": "import end\n",
+        "end.py": "value = 1\n",
+    }.items():
+        (tmp_path / name).write_text(text)
+    args = ["tour", str(tmp_path), "--start", "main.py", "--to", "end.py"]
+    runner = CliRunner()
+    result = runner.invoke(main, [*args, "--json"])
+    assert result.exit_code == 0, result.output
+    assert [(s["file"], s["imported_by"], s["import_line"]) for s in json.loads(result.output)["steps"]] == [
+        ("main.py", None, None), ("beta.py", "main.py", 3), ("end.py", "beta.py", 2),
+    ]
+    text = runner.invoke(main, args)
+    assert "2 hops" in text.output and "Imported by beta.py:2" in text.output
+    short = runner.invoke(main, [*args, "--limit", "2"])
+    assert short.exit_code == 2 and "needs 3 stops" in short.output
+
+
+def test_targeted_tour_handles_long_paths_and_direction(tmp_path):
+    for i in range(7):
+        (tmp_path / f"part{i}.py").write_text(f"import part{i + 1}\n" if i < 6 else "x = 0\n")
+    runner = CliRunner()
+    args = ["tour", str(tmp_path), "--json"]
+    result = runner.invoke(main, [*args, "--start", "part0.py", "--to", "part6.py"])
+    assert len(json.loads(result.output)["steps"]) == 7
+    same = runner.invoke(main, [*args, "--start", "part0.py", "--to", "part0.py"])
+    assert len(json.loads(same.output)["steps"]) == 1
+    reverse = runner.invoke(main, [*args, "--start", "part6.py", "--to", "part0.py"])
+    assert reverse.exit_code == 2 and "no directed import path" in reverse.output
+    missing = runner.invoke(main, [*args, "--to", "part0.py"])
+    assert missing.exit_code == 2 and "--to requires --start" in missing.output

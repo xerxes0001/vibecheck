@@ -13,7 +13,15 @@ from rich.text import Text
 
 from vibecheck.cli_support import _cli_boundary, _existing_path, _usage
 from vibecheck.config import ConfigError, ScanOverrides, load_config
-from vibecheck.graph import READING_ORDER_LIMIT, EdgeKind, RepoGraph, build_graph, select_reading_order
+from vibecheck.graph import (
+    READING_ORDER_LIMIT,
+    EdgeKind,
+    GraphEdge,
+    GraphNode,
+    RepoGraph,
+    build_graph,
+    select_reading_order,
+)
 
 
 @dataclass(frozen=True)
@@ -22,9 +30,53 @@ class TourStop:
     symbol: str
     reasons: tuple[str, ...]
     imported_by: str | None = None
+    import_line: int | None = None
 
 
-def _stops(graph: RepoGraph, start: str | None, limit: int) -> list[TourStop]:
+def _resolve_file(nodes: dict[str, GraphNode], value: str, option: str) -> str:
+    path = PurePosixPath(value.replace("\\", "/")).as_posix()
+    matches = [node.id for node in nodes.values() if node.file == path]
+    if len(matches) != 1:
+        _usage(f"{option} must match one indexed source file relative to PATH")
+    return matches[0]
+
+
+def _import_path(
+    graph: RepoGraph, nodes: dict[str, GraphNode], root: str, target: str | None, limit: int
+) -> list[tuple[str, GraphEdge | None]]:
+    """Walk local imports breadth-first, keeping only one predecessor per file."""
+    imports: dict[str, list[GraphEdge]] = defaultdict(list)
+    for edge in graph.edges:
+        if edge.kind is EdgeKind.IMPORTS and edge.target in nodes:
+            imports[edge.source].append(edge)
+    parents: dict[str, GraphEdge | None] = {root: None}
+    queue = deque([root])
+    while queue:
+        current = queue.popleft()
+        if target is None and len(parents) >= limit:
+            break
+        if current == target:
+            path = []
+            while True:
+                parent = parents[current]
+                path.append((current, parent))
+                if parent is None:
+                    return path[::-1]
+                current = parent.source
+        for edge in sorted(imports[current], key=lambda e: (nodes[e.target].file, e.target)):
+            if edge.target not in parents:
+                parents[edge.target] = edge
+                queue.append(edge.target)
+                if target is None and len(parents) >= limit:
+                    break
+    if target is not None:
+        _usage("no directed import path found in the index; try swapping --start and --to")
+    return list(parents.items())
+
+
+def _stops(
+    graph: RepoGraph, start: str | None, limit: int, destination: str | None
+) -> list[TourStop]:
     if start is None:
         ranked = graph.reading_order
         if limit > READING_ORDER_LIMIT:
@@ -32,29 +84,23 @@ def _stops(graph: RepoGraph, start: str | None, limit: int) -> list[TourStop]:
         return [TourStop(s.file, s.symbol, s.reasons) for s in ranked[:limit]]
 
     # Resolve only indexed files. Do not open a second path supplied by the caller.
-    start = PurePosixPath(start.replace("\\", "/")).as_posix()
     nodes = {node.id: node for node in graph.nodes if node.id.startswith(("entry:", "file:"))}
-    matches = [node.id for node in nodes.values() if node.file == start]
-    if len(matches) != 1:
-        _usage("--start must match one indexed source file relative to PATH")
-
-    imports: dict[str, set[str]] = defaultdict(set)
-    for edge in graph.edges:
-        if edge.kind is EdgeKind.IMPORTS and edge.target in nodes:
-            imports[edge.source].add(edge.target)
+    root = _resolve_file(nodes, start, "--start")
+    target = _resolve_file(nodes, destination, "--to") if destination is not None else None
+    route = _import_path(graph, nodes, root, target, limit)
+    if len(route) > limit:
+        _usage(f"the shortest import path needs {len(route)} stops; increase --limit")
     steps = {s.node_id: s for s in select_reading_order(graph, limit=len(nodes))}
-    queue = deque([(matches[0], None)])
-    seen = set(matches)
     stops: list[TourStop] = []
-    while queue and len(stops) < limit:
-        node_id, parent = queue.popleft()
+    for node_id, parent in route:
         node = nodes[node_id]
         step = steps.get(node_id)
         reasons = step.reasons if step and step.reasons else (node.role_summary,)
-        stops.append(TourStop(node.file, step.symbol if step else "", reasons, parent))
-        for child in sorted(imports[node_id] - seen, key=lambda key: (nodes[key].file, key)):
-            seen.add(child)
-            queue.append((child, node.file))
+        stops.append(TourStop(
+            node.file, step.symbol if step else "", reasons,
+            imported_by=nodes[parent.source].file if parent else None,
+            import_line=parent.line if parent else None,
+        ))
     return stops
 
 
@@ -71,11 +117,17 @@ def _describe(reason: str) -> str:
 @click.command()
 @click.argument("path", type=_existing_path(), default=".")
 @click.option("--start", metavar="FILE", help="Follow local imports from this project-relative file.")
-@click.option("--limit", type=click.IntRange(1, 50), default=5, show_default=True, help="Maximum stops.")
+@click.option("--to", "destination", metavar="FILE", help="Show the shortest import path from --start.")
+@click.option("--limit", type=click.IntRange(1, 50), help="Maximum stops (default: 5, unlimited with --to).")
 @click.option("--json", "json_output", is_flag=True, help="Write the reading guide as JSON to stdout.")
 @click.option("--config", "config_path", type=_existing_path(), help="Explicit TOML configuration.")
-def tour(path: Path, start: str | None, limit: int, json_output: bool, config_path: Path | None) -> None:
+def tour(
+    path: Path, start: str | None, destination: str | None, limit: int | None,
+    json_output: bool, config_path: Path | None,
+) -> None:
     """Get an offline reading guide to PATH, starting in the current folder by default."""
+    if destination is not None and start is None:
+        _usage("--to requires --start FILE")
     try:
         config = load_config(
             path if path.is_dir() else path.parent,
@@ -84,7 +136,8 @@ def tour(path: Path, start: str | None, limit: int, json_output: bool, config_pa
     except ConfigError as error:
         _usage(f"invalid configuration: {error}")
     graph = _cli_boundary(lambda: build_graph(path, config=config), failure="tour failed")
-    stops = _stops(graph, start, limit)
+    default_limit = max(1, len(graph.nodes)) if destination is not None else 5
+    stops = _stops(graph, start, limit or default_limit, destination)
     if json_output:
         click.echo(json.dumps({
             "incomplete": graph.incomplete,
@@ -94,7 +147,11 @@ def tour(path: Path, start: str | None, limit: int, json_output: bool, config_pa
         return
 
     console = Console(highlight=False, markup=False)
-    console.print("Import tour" if start else "Reading tour", style="bold cyan")
+    heading = "Import tour" if start else "Reading tour"
+    if destination is not None:
+        hops = len(stops) - 1
+        heading = f"Shortest import path · {hops} hop{'s' if hops != 1 else ''}"
+    console.print(heading, style="bold cyan")
     if graph.incomplete:
         console.print("Partial index. Some files may be missing.", style="yellow")
         for warning in graph.metrics.warnings[:3]:
@@ -104,7 +161,8 @@ def tour(path: Path, start: str | None, limit: int, json_output: bool, config_pa
     for number, stop in enumerate(stops, 1):
         console.print(Text(f"{number}. {stop.file}", style="bold"))
         if stop.imported_by:
-            console.print(Text(f"   Imported by {stop.imported_by}"))
+            location = f":{stop.import_line}" if stop.import_line else ""
+            console.print(Text(f"   Imported by {stop.imported_by}{location}"))
         if stop.symbol:
             label = "Start at" if "entrypoint" in stop.reasons else "Symbol:"
             console.print(Text(f"   {label} {stop.symbol}", style="cyan"))

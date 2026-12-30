@@ -87,6 +87,8 @@ Gitleaks, ESLint, npm audit) — with built-in fallbacks so the core never depen
 vibecheck tour . --limit 3
 # From this repository's root, follow the CLI into the modules it imports:
 vibecheck tour --start src/vibecheck/cli.py --limit 8
+# How does the package launcher reach the tour command?
+vibecheck tour --start src/vibecheck/__main__.py --to src/vibecheck/cli_tour.py
 vibecheck tour . --json > /tmp/reading-guide.json
 ```
 
@@ -94,8 +96,15 @@ The default tour ranks source files by their role and connections. With `--start
 use a path relative to the project root. Direct imports come first, then their
 dependencies. Each file appears once, even in a cycle. The tour uses the local
 architecture index only. Dynamic or unresolved imports may be absent.
-Use `--limit 1..50` (default 5) and `--config PATH` for a custom configuration.
-JSON includes `steps`, `incomplete`, and `warnings`.
+Add `--to FILE` to follow only the shortest directed import path. For example,
+the command above visits `__main__.py` → `cli.py` → `cli_tour.py`. Each hop
+points to the import line in the preceding file. Ties use alphabetical file order.
+This describes imports, not runtime calls.
+
+`--limit 1..50` defaults to 5 for ordinary tours. With `--to`, the whole path is
+shown by default; an explicit limit that would cut it short produces an error.
+Use `--config PATH` for a custom configuration. JSON includes `steps`, `incomplete`,
+and `warnings`; each step includes `imported_by` and `import_line` when available.
 
 ### `vibecheck scan PATH`
 
