@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 from vibecheck.filesystem import SourceFile
-from vibecheck.graph.extractors._python_bridge import dotted_name, parse_python
 from vibecheck.graph.extractors.api.models import (
     _HTTP_METHODS,
     RouteDef,
     normalize_route_path,
 )
 from vibecheck.graph.extractors.auth import python_guards
+from vibecheck.graph.extractors.python import _python_nodes, dotted_name
 
 
 def _is_router_receiver(name: str) -> bool:
@@ -88,14 +88,11 @@ def python_request_methods(node: ast.AST) -> set[str]:
     return methods
 
 
-def django_url_views(sources: Sequence[SourceFile]) -> dict[str, str]:
+def django_url_views(sources: Iterable[SourceFile]) -> dict[str, str]:
     """Map Django view symbols to their literal URL paths."""
     views: dict[str, str] = {}
     for source in sources:
-        tree = parse_python(source)
-        if tree is None:
-            continue
-        for node in ast.walk(tree):
+        for node in _python_nodes(source):
             if not isinstance(node, ast.Call):
                 continue
             name = dotted_name(node.func).lower()
@@ -136,50 +133,50 @@ def _python_framework(
     return "unknown"
 
 
-def _extract_python_routes(sources: Sequence[SourceFile]) -> list[RouteDef]:
-    django_views = django_url_views(sources)
+def _python_routes(
+    source: SourceFile, nodes: Iterable[ast.AST], django_views: Mapping[str, str]
+) -> list[RouteDef]:
     routes: list[RouteDef] = []
-    for source in sources:
-        tree = parse_python(source)
-        if tree is None:
+    for node in nodes:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            methods: set[str] = set()
-            route_path: str | None = None
-            decorator_names: list[str] = []
-            for decorator in node.decorator_list:
-                decorator_names.append(
-                    dotted_name(
-                        decorator.func if isinstance(decorator, ast.Call) else decorator
-                    )
-                )
-                decorator_methods, decorator_path = python_decorator_route(decorator)
-                methods.update(decorator_methods)
-                if decorator_path is not None:
-                    route_path = decorator_path
-            django = node.name in django_views
-            if django:
-                methods.update(python_request_methods(node))
-                route_path = django_views[node.name]
-            if not methods and route_path is None:
-                continue
-            if route_path is None:
-                continue
-            if not methods:
-                methods.add("GET")
-            routes.append(
-                RouteDef(
-                    file=source.relative,
-                    line=node.lineno,
-                    end_line=node.end_lineno or node.lineno,
-                    path=normalize_route_path(route_path),
-                    methods=tuple(sorted(methods)),
-                    framework=_python_framework(decorator_names, django),
-                    handler_symbol=node.name,
-                    guards=tuple(_python_marks_guard(node, file=source.relative)),
-                )
+        methods: set[str] = set()
+        route_path: str | None = None
+        decorator_names: list[str] = []
+        for decorator in node.decorator_list:
+            decorator_names.append(
+                dotted_name(decorator.func if isinstance(decorator, ast.Call) else decorator)
             )
+            decorator_methods, decorator_path = python_decorator_route(decorator)
+            methods.update(decorator_methods)
+            if decorator_path is not None:
+                route_path = decorator_path
+        django = node.name in django_views
+        if django:
+            methods.update(python_request_methods(node))
+            route_path = django_views[node.name]
+        if route_path is None:
+            continue
+        if not methods:
+            methods.add("GET")
+        routes.append(
+            RouteDef(
+                file=source.relative,
+                line=node.lineno,
+                end_line=node.end_lineno or node.lineno,
+                path=normalize_route_path(route_path),
+                methods=tuple(sorted(methods)),
+                framework=_python_framework(decorator_names, django),
+                handler_symbol=node.name,
+                guards=tuple(_python_marks_guard(node, file=source.relative)),
+            )
+        )
     return routes
 
+
+def _extract_python_routes(sources: Sequence[SourceFile]) -> list[RouteDef]:
+    django_views = django_url_views(sources)
+    return [
+        route for source in sources
+        for route in _python_routes(source, _python_nodes(source), django_views)
+    ]

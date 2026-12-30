@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from vibecheck.filesystem import FileIndex, SourceFile
-from vibecheck.graph.extractors._python_bridge import dotted_name, parse_python
 from vibecheck.graph.extractors.api.models import (
     _API_PATH,
     _HTTP_METHODS,
@@ -17,6 +16,7 @@ from vibecheck.graph.extractors.api.models import (
 )
 from vibecheck.graph.extractors.auth import is_guard_name
 from vibecheck.graph.extractors.js_lexer import Token, iter_tokens, matching_index
+from vibecheck.graph.extractors.python import _python_nodes, dotted_name
 
 
 def _method_from_js_arguments(
@@ -90,12 +90,9 @@ def _js_api_calls(source: SourceFile, tokens: Sequence[Token]) -> list[ApiCall]:
     return calls
 
 
-def _python_api_calls(source: SourceFile) -> list[ApiCall]:
-    tree = parse_python(source)
-    if tree is None:
-        return []
+def _python_api_calls(source: SourceFile, nodes: Iterable[ast.AST]) -> list[ApiCall]:
     calls: list[ApiCall] = []
-    for node in ast.walk(tree):
+    for node in nodes:
         if not isinstance(node, ast.Call):
             continue
         callee = dotted_name(node.func)
@@ -134,11 +131,16 @@ def _python_api_calls(source: SourceFile) -> list[ApiCall]:
     return calls
 
 
-def extract_api_calls(files: FileIndex) -> tuple[ApiCall, ...]:
+def extract_api_calls(
+    files: FileIndex, *, python_calls: Iterable[ApiCall] | None = None
+) -> tuple[ApiCall, ...]:
     """Extract frontend and Python API client calls from indexed source."""
-    calls: list[ApiCall] = []
-    for source in files.iter_text(_PYTHON_SUFFIXES):
-        calls.extend(_python_api_calls(source))
+    if python_calls is None:
+        python_calls = (
+            call for source in files.iter_text(_PYTHON_SUFFIXES)
+            for call in _python_api_calls(source, _python_nodes(source))
+        )
+    calls = list(python_calls)
     for source in files.iter_text(_JS_SUFFIXES):
         calls.extend(_js_api_calls(source, list(iter_tokens(source.text))))
     return tuple(
@@ -252,4 +254,3 @@ def _handler_names(tokens: Sequence[Token]) -> list[str]:
         if name not in {"req", "res", "request", "reply"} and not is_guard_name(name):
             names.append(name)
     return names
-

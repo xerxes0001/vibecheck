@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import ast
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from vibecheck.filesystem import FileIndex, SourceFile
 from vibecheck.graph.extractors.js_lexer import Token, iter_tokens
-from vibecheck.graph.extractors.python import dotted_name, parse_python
+from vibecheck.graph.extractors.python import _python_nodes, dotted_name
 from vibecheck.redaction import redact_text
 
 _EXAMPLE_FILES = (".env.example", ".env.sample", ".env.template")
@@ -34,12 +34,9 @@ def _expression_for(source: SourceFile, line: int) -> str:
     return redact_text(raw)[:120]
 
 
-def _python_reads(source: SourceFile) -> list[EnvRead]:
-    tree = parse_python(source)
-    if tree is None:
-        return []
+def _python_reads(source: SourceFile, nodes: Iterable[ast.AST]) -> list[EnvRead]:
     reads: list[EnvRead] = []
-    for node in ast.walk(tree):
+    for node in nodes:
         name: str | None = None
         if isinstance(node, ast.Call):
             callee = dotted_name(node.func)
@@ -127,11 +124,16 @@ def _javascript_reads(source: SourceFile) -> list[EnvRead]:
     return reads
 
 
-def extract_env_reads(files: FileIndex) -> tuple[EnvRead, ...]:
+def extract_env_reads(
+    files: FileIndex, *, python_reads: Iterable[EnvRead] | None = None
+) -> tuple[EnvRead, ...]:
     """Extract strict environment reads from indexed Python and JS/TS files."""
-    reads: list[EnvRead] = []
-    for source in files.iter_text((".py",)):
-        reads.extend(_python_reads(source))
+    if python_reads is None:
+        python_reads = (
+            read for source in files.iter_text((".py",))
+            for read in _python_reads(source, _python_nodes(source))
+        )
+    reads = list(python_reads)
     for source in files.iter_text(_JS_SUFFIXES):
         reads.extend(_javascript_reads(source))
     deduped: dict[tuple[str, int, str], EnvRead] = {}

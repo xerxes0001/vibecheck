@@ -83,20 +83,30 @@ def _should_index_file(source: SourceFile) -> bool:
     return suffix not in _SKIPPED_SUFFIXES
 
 
-def _exports_for(source: SourceFile) -> tuple[str, ...]:
+def _python_exports(tree: ast.Module | None) -> tuple[str, ...]:
+    if tree is None:
+        return ()
     names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(node.name)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+    return tuple(sorted(names)[:EXPORT_LIMIT])
+
+
+def _exports_for(
+    source: SourceFile, python_exports: Mapping[str, tuple[str, ...]] | None = None
+) -> tuple[str, ...]:
     if source.path.suffix.lower() == ".py":
-        tree = parse_python(source)
-        if tree is not None:
-            for node in tree.body:
-                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                    names.add(node.name)
-                elif isinstance(node, (ast.Assign, ast.AnnAssign)):
-                    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-                    for target in targets:
-                        if isinstance(target, ast.Name):
-                            names.add(target.id)
-    elif source.path.suffix.lower() in _JS_SUFFIXES:
+        if python_exports is not None:
+            return python_exports[source.relative]
+        return _python_exports(parse_python(source))
+    names: set[str] = set()
+    if source.path.suffix.lower() in _JS_SUFFIXES:
         tokens = list(iter_tokens(source.text))
         for index, token in enumerate(tokens):
             if token.kind != "identifier" or token.value != "export":
@@ -208,7 +218,13 @@ class _NodeRegistry:
         return node
 
 
-def build_file_nodes(index: FileIndex, route_files: set[str], env_by_file: Mapping[str, list[str]]) -> tuple[_NodeRegistry, dict[str, str]]:
+def build_file_nodes(
+    index: FileIndex,
+    route_files: set[str],
+    env_by_file: Mapping[str, list[str]],
+    *,
+    python_exports: Mapping[str, tuple[str, ...]] | None = None,
+) -> tuple[_NodeRegistry, dict[str, str]]:
     registry, file_node_ids = _NodeRegistry(), {}
     scripts = python_script_files(index)
     for source in index.all_files:
@@ -217,7 +233,7 @@ def build_file_nodes(index: FileIndex, route_files: set[str], env_by_file: Mappi
         kind, layer = _classify_file(source, route_files, scripts)
         base_id = build_node_id(kind, file=source.relative)
         canonical_file = _canonical_path(source.relative)
-        exports = tuple(canonical_graph_text(name) for name in _exports_for(source))
+        exports = tuple(canonical_graph_text(name) for name in _exports_for(source, python_exports))
         env_names = tuple(sorted(canonical_graph_text(name) for name in env_by_file.get(source.relative, ())))
         node = registry.add_unique(
             base_id,

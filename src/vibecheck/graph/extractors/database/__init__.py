@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from vibecheck.filesystem import FileIndex
 from vibecheck.graph.extractors.database.models import DbQuery, DbTable
 from vibecheck.graph.extractors.database.prisma import (
@@ -33,10 +35,12 @@ def extract_db_tables(files: FileIndex) -> tuple[DbTable, ...]:
     )
 
 
-def extract_db_queries(files: FileIndex) -> tuple[DbQuery, ...]:
+def extract_db_queries(
+    files: FileIndex, *, python_queries: Iterable[DbQuery] | None = None
+) -> tuple[DbQuery, ...]:
     """Extract static SQL, Supabase, and Prisma query facts."""
     queries: list[DbQuery] = [
-        *extract_sql_queries(files),
+        *extract_sql_queries(files, python_queries=python_queries),
         *extract_supabase_queries(files),
         *extract_prisma_queries(files),
     ]

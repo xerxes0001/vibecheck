@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import dataclasses
 import json
 from pathlib import Path
@@ -117,6 +118,45 @@ def test_builder_assembles_resolved_nodes_and_edges() -> None:
         and edge.kind is EdgeKind.HANDLES_ROUTE
         for edge in graph.edges
     )
+
+
+def test_builder_parses_each_python_file_at_most_twice(tmp_path, monkeypatch):
+    sources = {"valid.py": "def run(): return 1\n", "broken.py": "def broken(\n"}
+    for name, text in sources.items():
+        (tmp_path / name).write_text(text)
+
+    counts = dict.fromkeys(sources, 0)
+    parse = ast.parse
+
+    def counted_parse(source, filename="<unknown>", *args, **kwargs):
+        if filename in counts:
+            counts[filename] += 1
+        return parse(source, filename, *args, **kwargs)
+
+    monkeypatch.setattr(ast, "parse", counted_parse)
+    build_graph(tmp_path)
+    assert all(1 <= count <= 2 for count in counts.values()), counts
+
+
+def test_builder_resolves_later_django_urls_and_refreshes_after_edits(tmp_path):
+    for path, env in [("users", "OLD_NAME"), ("teams", "NEW_NAME")]:
+        (tmp_path / "handlers.py").write_text(
+            f'import os\ndef detail(request):\n    return os.getenv("{env}")\n'
+        )
+        (tmp_path / "urls.py").write_text(
+            "from django.urls import path\nimport handlers\n"
+            f'urlpatterns = [path("{path}/", handlers.detail)]\n'
+        )
+
+        graph = build_graph(tmp_path)
+        assert [n.id for n in graph.nodes if n.kind is NodeKind.API_ROUTE] == [
+            f"route:handlers.py:2:/{path}"
+        ]
+        handler = _node(graph, "file:handlers.py")
+        assert handler.exports == ("detail",)
+        assert handler.env_reads == (env,)
+        imports = [e for e in graph.edges if e.kind is EdgeKind.IMPORTS]
+        assert [(e.source, e.target, e.line) for e in imports] == [("file:urls.py", handler.id, 2)]
 
 
 def test_python_launchers_lead_reading_order_and_preserve_imports(tmp_path):

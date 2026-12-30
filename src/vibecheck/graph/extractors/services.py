@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from vibecheck.filesystem import FileIndex
+import ast
+from collections.abc import Iterable
+from dataclasses import replace
+
+from vibecheck.filesystem import FileIndex, SourceFile
 from vibecheck.graph.extractors.js_lexer import iter_tokens
 from vibecheck.graph.extractors.python import parse_python
 from vibecheck.graph.extractors.service_js import (
@@ -21,26 +25,24 @@ from vibecheck.graph.extractors.service_python import (
 )
 
 
-def extract_service_calls(files: FileIndex) -> tuple[ServiceCall, ...]:
+def _python_service_calls(
+    source: SourceFile, tree: ast.Module, nodes: Iterable[ast.AST]
+) -> list[ServiceCall]:
+    aliases = _python_alias_map(nodes)
+    return [replace(call, file=source.relative) for call, _ in _python_calls(tree, aliases)]
+
+
+def extract_service_calls(
+    files: FileIndex, *, python_calls: Iterable[ServiceCall] | None = None
+) -> tuple[ServiceCall, ...]:
     """Extract all provider and outbound HTTP service calls."""
-    calls: list[ServiceCall] = []
-    for source in files.iter_text((".py",)):
-        tree = parse_python(source)
-        if tree is None:
-            continue
-        aliases = _python_alias_map(tree)
-        for service_call, _ in _python_calls(tree, aliases):
-            calls.append(
-                ServiceCall(
-                    service=service_call.service,
-                    callee=service_call.callee,
-                    file=source.relative,
-                    line=service_call.line,
-                    symbol=service_call.symbol,
-                    timeout_seconds=service_call.timeout_seconds,
-                    confidence=service_call.confidence,
-                )
-            )
+    if python_calls is None:
+        python_calls = (
+            call for source in files.iter_text((".py",))
+            if (tree := parse_python(source)) is not None
+            for call in _python_service_calls(source, tree, ast.walk(tree))
+        )
+    calls = list(python_calls)
     for source in files.iter_text(_JS_SUFFIXES):
         tokens = list(iter_tokens(source.text))
         for service_call, _ in _js_calls(tokens):
@@ -76,7 +78,7 @@ def extract_external_calls(files: FileIndex) -> tuple[ExternalCall, ...]:
         tree = parse_python(source)
         if tree is None:
             continue
-        aliases = _python_alias_map(tree)
+        aliases = _python_alias_map(ast.walk(tree))
         for _, external_call in _python_calls(tree, aliases):
             calls.append(
                 ExternalCall(

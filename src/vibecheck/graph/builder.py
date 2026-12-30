@@ -8,6 +8,7 @@ from pathlib import Path
 
 from vibecheck.config import VibeCheckConfig, load_config
 from vibecheck.filesystem import FileIndex, build_file_index
+from vibecheck.graph._python_facts import collect_python_facts
 from vibecheck.graph.analytics import compute_analytics
 from vibecheck.graph.canonical import canonical_graph_text, public_target_label
 from vibecheck.graph.clustering import _with_clusters
@@ -28,7 +29,7 @@ from vibecheck.graph.extractors.deploy import (
 )
 from vibecheck.graph.extractors.env import extract_env_reads
 from vibecheck.graph.extractors.js_imports import extract_js_imports
-from vibecheck.graph.extractors.python import extract_python_imports
+from vibecheck.graph.extractors.python import _sorted_imports
 from vibecheck.graph.extractors.services import extract_service_calls
 from vibecheck.graph.graph_validation import validate_graph
 from vibecheck.graph.models import (
@@ -78,14 +79,15 @@ def build_graph(
 ) -> RepoGraph:
     """Build one deterministic, redacted RepoGraph from an indexed snapshot."""
     index, _resolved_config, target_label = _load_graph_index(target, config)
-    routes = extract_routes(index)
-    api_calls = extract_api_calls(index)
-    python_imports = extract_python_imports(index)
+    python = collect_python_facts(index)
+    routes = extract_routes(index, python_routes=python.routes)
+    api_calls = extract_api_calls(index, python_calls=python.api_calls)
+    python_imports = _sorted_imports(python.imports)
     js_imports = extract_js_imports(index)
-    env_reads = extract_env_reads(index)
-    service_calls = extract_service_calls(index)
+    env_reads = extract_env_reads(index, python_reads=python.env_reads)
+    service_calls = extract_service_calls(index, python_calls=python.service_calls)
     db_tables = extract_db_tables(index)
-    db_queries = extract_db_queries(index)
+    db_queries = extract_db_queries(index, python_queries=python.queries)
     deploy_configs = extract_deploy_configs(index)
     ci_configs = extract_ci_configs(index)
 
@@ -95,7 +97,9 @@ def build_graph(
         if read.name not in env_by_file[read.file]:
             env_by_file[read.file].append(read.name)
 
-    registry, file_node_ids = build_file_nodes(index, route_files, env_by_file)
+    registry, file_node_ids = build_file_nodes(
+        index, route_files, env_by_file, python_exports=python.exports
+    )
     route_ids, route_edges = build_route_nodes(routes, registry, file_node_ids)
     import_edges, unresolved_imports = build_import_edges(
         index, python_imports, js_imports, file_node_ids

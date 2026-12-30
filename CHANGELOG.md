@@ -19,6 +19,12 @@ versioning.
 - `vibecheck tour` prints a ranked, offline reading guide. Use `--start FILE` to
   follow local imports, `--limit` to choose the length, or `--json` for scripts.
 
+### Performance
+
+- `tour` and `map` reuse Python analysis within each file when building the
+  architecture graph. This cuts repeated parsing without keeping syntax trees
+  for the entire project in memory.
+
 ### Fixed
 
 - The reading guide prioritizes likely functions and classes over constants,

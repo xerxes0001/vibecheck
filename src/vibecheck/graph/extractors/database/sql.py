@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterable
 
 from vibecheck.filesystem import FileIndex, SourceFile
-from vibecheck.graph.extractors._python_bridge import parse_python
 from vibecheck.graph.extractors.database.models import DbQuery, DbTable
 from vibecheck.graph.extractors.js_lexer import iter_tokens
+from vibecheck.graph.extractors.python import _python_nodes
 from vibecheck.redaction import redact_text
 
 _JS_SUFFIXES = (".js", ".jsx", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs")
@@ -179,29 +180,37 @@ def _sql_query(
     return queries
 
 
-def extract_sql_queries(files: FileIndex) -> tuple[DbQuery, ...]:
-    """Extract static SQL string literals passed to database calls."""
+def _python_sql_queries(source: SourceFile, nodes: Iterable[ast.AST]) -> list[DbQuery]:
     queries: list[DbQuery] = []
-    for source in files.iter_text((".py",)):
-        tree = parse_python(source)
-        if tree is None:
+    for node in nodes:
+        if not isinstance(node, ast.Call) or not node.args:
             continue
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call) or not node.args:
-                continue
-            first = node.args[0]
-            if not isinstance(first, ast.Constant) or not isinstance(first.value, str):
-                continue
-            if not _SQL_OP.match(first.value):
-                continue
-            queries.extend(
-                _sql_query(
-                    first.value,
-                    file=source.relative,
-                    line_base=node.lineno,
-                    source="sql",
-                )
+        first = node.args[0]
+        if not isinstance(first, ast.Constant) or not isinstance(first.value, str):
+            continue
+        if not _SQL_OP.match(first.value):
+            continue
+        queries.extend(
+            _sql_query(
+                first.value,
+                file=source.relative,
+                line_base=node.lineno,
+                source="sql",
             )
+        )
+    return queries
+
+
+def extract_sql_queries(
+    files: FileIndex, *, python_queries: Iterable[DbQuery] | None = None
+) -> tuple[DbQuery, ...]:
+    """Extract static SQL string literals passed to database calls."""
+    if python_queries is None:
+        python_queries = (
+            query for source in files.iter_text((".py",))
+            for query in _python_sql_queries(source, _python_nodes(source))
+        )
+    queries = list(python_queries)
     for source in files.iter_text(_JS_SUFFIXES):
         for token in iter_tokens(source.text):
             if token.kind != "string" or not _SQL_OP.match(token.value):

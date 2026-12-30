@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
@@ -20,6 +21,11 @@ def parse_python(source: SourceFile) -> ast.Module | None:
         return ast.parse(source.text, filename=source.relative)
     except (SyntaxError, ValueError):
         return None
+
+
+def _python_nodes(source: SourceFile) -> Iterable[ast.AST]:
+    tree = parse_python(source)
+    return ast.walk(tree) if tree is not None else ()
 
 
 def dotted_name(node: ast.AST) -> str:
@@ -57,11 +63,12 @@ class ImportRef:
 
 def iter_python_imports(source: SourceFile) -> tuple[ImportRef, ...]:
     """Extract every explicit import statement from one Python source file."""
-    tree = parse_python(source)
-    if tree is None:
-        return ()
+    return _sorted_imports(_python_imports(source, _python_nodes(source)))
+
+
+def _python_imports(source: SourceFile, nodes: Iterable[ast.AST]) -> list[ImportRef]:
     refs: list[ImportRef] = []
-    for node in ast.walk(tree):
+    for node in nodes:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 refs.append(
@@ -86,6 +93,10 @@ def iter_python_imports(source: SourceFile) -> tuple[ImportRef, ...]:
                         level=level,
                     )
                 )
+    return refs
+
+
+def _sorted_imports(refs: Iterable[ImportRef]) -> tuple[ImportRef, ...]:
     return tuple(
         sorted(
             refs,
@@ -103,21 +114,9 @@ def iter_python_imports(source: SourceFile) -> tuple[ImportRef, ...]:
 
 def extract_python_imports(files: FileIndex) -> tuple[ImportRef, ...]:
     """Extract Python imports from all indexed ``.py`` files."""
-    refs: list[ImportRef] = []
-    for source in files.iter_text((_PYTHON_SUFFIX,)):
-        refs.extend(iter_python_imports(source))
-    return tuple(
-        sorted(
-            refs,
-            key=lambda ref: (
-                ref.file,
-                ref.line,
-                ref.level,
-                ref.module,
-                ref.symbol,
-                ref.alias,
-            ),
-        )
+    return _sorted_imports(
+        ref for source in files.iter_text((_PYTHON_SUFFIX,))
+        for ref in _python_imports(source, _python_nodes(source))
     )
 
 

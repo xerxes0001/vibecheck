@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterable
 
 from vibecheck.graph.extractors._python_bridge import dotted_name
 from vibecheck.graph.extractors.service_models import ExternalCall, ServiceCall
@@ -16,9 +17,9 @@ from vibecheck.graph.extractors.service_providers import (
 from vibecheck.models import Confidence
 
 
-def _python_alias_map(tree: ast.Module) -> dict[str, str]:
+def _python_alias_map(nodes: Iterable[ast.AST]) -> dict[str, str]:
     aliases: dict[str, str] = {}
-    for node in ast.walk(tree):
+    for node in nodes:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 provider = _provider_from_module(alias.name)
@@ -53,7 +54,7 @@ def _python_alias_map(tree: ast.Module) -> dict[str, str]:
 
 def python_provider_aliases(tree: ast.Module) -> set[str]:
     """Return local variable/import aliases that refer to provider SDKs."""
-    return set(_python_alias_map(tree))
+    return set(_python_alias_map(ast.walk(tree)))
 
 
 def _python_timeout(call: ast.Call) -> int | None:
@@ -153,7 +154,7 @@ def python_service_calls(
 ) -> tuple[ServiceCall, ...]:
     """Extract provider or HTTP calls from a Python subtree."""
     alias_map = (
-        _python_alias_map(node)
+        _python_alias_map(ast.walk(node))
         if isinstance(node, ast.Module)
         else {
             name.lower(): provider
