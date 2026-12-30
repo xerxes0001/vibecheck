@@ -89,17 +89,26 @@ vibecheck tour . --limit 3
 vibecheck tour --start src/vibecheck/cli.py --limit 8
 # How does the package launcher reach the tour command?
 vibecheck tour --start src/vibecheck/__main__.py --to src/vibecheck/cli_tour.py
+# Before editing the tour command, find the files that depend on it:
+vibecheck tour --start src/vibecheck/cli_tour.py --reverse
 vibecheck tour . --json > /tmp/reading-guide.json
 ```
 
-The default tour ranks source files by their role and connections. With `--start`,
-use a path relative to the project root. Direct imports come first, then their
+The default tour ranks source files by their role and connections. Symbol hints
+favor public function and class names over constants, using naming conventions.
+With `--start`, use a path relative to the project root. Direct imports come first, then their
 dependencies. Each file appears once, even in a cycle. The tour uses the local
 architecture index only. Dynamic or unresolved imports may be absent.
 Add `--to FILE` to follow only the shortest directed import path. For example,
-the command above visits `__main__.py` → `cli.py` → `cli_tour.py`. Each hop
+the launcher example visits `__main__.py` → `cli.py` → `cli_tour.py`. Each hop
 points to the import line in the preceding file. Ties use alphabetical file order.
 This describes imports, not runtime calls.
+
+Use `--reverse` with `--start` to find direct importers first, then their importers.
+For example, `cli.py` imports `cli_tour.py`, and `__main__.py` imports `cli.py`.
+Add `--to FILE` to see only the shortest route back to a particular importer.
+In reverse JSON, `imports` names the dependency and `import_line` refers to the
+current step's `file`. The starting step has no import line.
 
 `--limit 1..50` defaults to 5 for ordinary tours. With `--to`, the whole path is
 shown by default; an explicit limit that would cut it short produces an error.

@@ -19,12 +19,21 @@ from vibecheck.models import Severity
 
 
 def _reading_symbol(node: GraphNode) -> str:
-    """Prefer the conventional Python launcher over alphabetically earlier exports."""
-    if node.file.endswith(".py"):
-        if node.kind is NodeKind.ENTRYPOINT and "main" in node.exports:
-            return "main"
-        return next((name for name in node.exports if name != "__all__"), "")
-    return node.exports[0] if node.exports else ""
+    """Prefer the Python launcher, then public function- or class-like names."""
+    if (
+        node.kind is NodeKind.ENTRYPOINT
+        and node.file.endswith(".py")
+        and "main" in node.exports
+    ):
+        return "main"
+
+    # Exports carry names only. Prefer even private helpers to constants or
+    # module metadata, preserving the graph's export order within each tier.
+    return min(
+        (name for name in node.exports if name and name != "__all__"),
+        key=lambda name: (name.isupper() or name.startswith("__"), name.startswith("_")),
+        default="",
+    )
 
 
 def select_reading_order(

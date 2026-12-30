@@ -8,6 +8,8 @@ versioning.
 
 ### Added
 
+- `tour --start FILE --reverse` traces files that depend on `FILE`, including
+  the line in each importer. Combine with `--to` for a shortest reverse path.
 - `tour --start FILE --to FILE` finds the shortest local import path and shows
   the source line for each hop in the terminal and JSON.
 - `vibecheck tour` prints a ranked, offline reading guide. Use `--start FILE` to
@@ -15,6 +17,10 @@ versioning.
 
 ### Fixed
 
+- The reading guide prioritizes likely functions and classes over constants,
+  preserving `main` as the preferred Python entry point.
+- Touring VibeCheck itself no longer reports a partial index because of the
+  three PNG screenshots in its README.
 - Installation examples and package links now point to `xerxes0001/vibecheck`.
 
 ## [2.2.1] - 2026-12-28

@@ -43,6 +43,11 @@ def invoke(*args: str):
     return CliRunner().invoke(main, list(args))
 
 
+def invoke_export(*args: str):
+    # Click 8.1 merges stderr into stdout by default, unlike a shell pipeline.
+    return CliRunner(mix_stderr=False).invoke(main, ["map", str(SAMPLE), *args])
+
+
 @pytest.fixture(autouse=True)
 def no_external_runners(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("vibecheck.engine.default_runners", lambda: ())
@@ -201,16 +206,18 @@ def test_map_help_lists_every_contract_flag():
 
 
 def test_map_json_and_mermaid_stdout(fake_map_services: FakeMapServices):
-    result = invoke("map", str(SAMPLE), "--json", "-", "--lens", "ops")
+    result = invoke_export("--json", "-", "--lens", "ops")
     assert result.exit_code == 0
+    assert "Architecture map:" in result.stderr
     payload = json.loads(result.stdout)
     assert payload["schema_version"] == "2.1"
     assert payload["nodes"]
     assert fake_map_services.bundle_calls[-1]["lens_selection"] == ("ops",)
 
-    result = invoke("map", str(SAMPLE), "--mermaid", "-")
+    result = invoke_export("--mermaid", "-")
     assert result.exit_code == 0
-    assert result.stdout.startswith("flowchart LR")
+    assert result.stdout == "flowchart LR\n%% vibecheck schema 2.1\n"
+    assert "Architecture map:" in result.stderr
     assert fake_map_services.mermaid_calls
 
 
@@ -404,12 +411,13 @@ def test_map_exits_zero_with_fix_now_findings_and_incomplete_graph(
     )
     fake = FakeMapServices(monkeypatch, graph=graph, findings=(finding,)).install()
 
-    result = invoke("map", str(SAMPLE), "--json", "-", "--lens", "boundaries")
+    result = invoke_export("--json", "-", "--lens", "boundaries")
 
     assert result.exit_code == 0
     assert fake.bundle_calls
     payload = json.loads(result.stdout)
     assert payload["incomplete"] is True
+    assert "The map is incomplete" in result.stderr
 
 
 def test_map_output_io_errors_exit_2(
@@ -540,4 +548,3 @@ def test_demo_map_is_clean():
     payload = json.loads(match[1].split("</script>", 1)[0])
     assert payload["graph"]["schema_version"] == "2.1"
     assert DEMO_FIXTURE.is_dir()
-

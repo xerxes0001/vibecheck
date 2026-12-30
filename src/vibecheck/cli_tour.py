@@ -31,6 +31,13 @@ class TourStop:
     reasons: tuple[str, ...]
     imported_by: str | None = None
     import_line: int | None = None
+    imports: str | None = None
+
+    def to_dict(self, *, reverse: bool) -> dict[str, object]:
+        data = asdict(self)
+        if not reverse:
+            del data["imports"]
+        return data
 
 
 def _resolve_file(nodes: dict[str, GraphNode], value: str, option: str) -> str:
@@ -42,13 +49,19 @@ def _resolve_file(nodes: dict[str, GraphNode], value: str, option: str) -> str:
 
 
 def _import_path(
-    graph: RepoGraph, nodes: dict[str, GraphNode], root: str, target: str | None, limit: int
+    graph: RepoGraph, nodes: dict[str, GraphNode], root: str, target: str | None, limit: int,
+    *, reverse: bool,
 ) -> list[tuple[str, GraphEdge | None]]:
     """Walk local imports breadth-first, keeping only one predecessor per file."""
-    imports: dict[str, list[GraphEdge]] = defaultdict(list)
+    adjacent: dict[str, list[tuple[str, GraphEdge]]] = defaultdict(list)
     for edge in graph.edges:
-        if edge.kind is EdgeKind.IMPORTS and edge.target in nodes:
-            imports[edge.source].append(edge)
+        if edge.kind is not EdgeKind.IMPORTS or edge.source not in nodes or edge.target not in nodes:
+            continue
+        # Reverse only the walk: the line always belongs to the original importer.
+        if reverse:
+            adjacent[edge.target].append((edge.source, edge))
+        else:
+            adjacent[edge.source].append((edge.target, edge))
     parents: dict[str, GraphEdge | None] = {root: None}
     queue = deque([root])
     while queue:
@@ -62,11 +75,12 @@ def _import_path(
                 path.append((current, parent))
                 if parent is None:
                     return path[::-1]
-                current = parent.source
-        for edge in sorted(imports[current], key=lambda e: (nodes[e.target].file, e.target)):
-            if edge.target not in parents:
-                parents[edge.target] = edge
-                queue.append(edge.target)
+                current = parent.target if reverse else parent.source
+        neighbors = sorted(adjacent[current], key=lambda item: (nodes[item[0]].file, item[0]))
+        for neighbor, edge in neighbors:
+            if neighbor not in parents:
+                parents[neighbor] = edge
+                queue.append(neighbor)
                 if target is None and len(parents) >= limit:
                     break
     if target is not None:
@@ -75,7 +89,7 @@ def _import_path(
 
 
 def _stops(
-    graph: RepoGraph, start: str | None, limit: int, destination: str | None
+    graph: RepoGraph, start: str | None, limit: int, destination: str | None, *, reverse: bool,
 ) -> list[TourStop]:
     if start is None:
         ranked = graph.reading_order
@@ -87,7 +101,7 @@ def _stops(
     nodes = {node.id: node for node in graph.nodes if node.id.startswith(("entry:", "file:"))}
     root = _resolve_file(nodes, start, "--start")
     target = _resolve_file(nodes, destination, "--to") if destination is not None else None
-    route = _import_path(graph, nodes, root, target, limit)
+    route = _import_path(graph, nodes, root, target, limit, reverse=reverse)
     if len(route) > limit:
         _usage(f"the shortest import path needs {len(route)} stops; increase --limit")
     steps = {s.node_id: s for s in select_reading_order(graph, limit=len(nodes))}
@@ -98,8 +112,9 @@ def _stops(
         reasons = step.reasons if step and step.reasons else (node.role_summary,)
         stops.append(TourStop(
             node.file, step.symbol if step else "", reasons,
-            imported_by=nodes[parent.source].file if parent else None,
+            imported_by=nodes[parent.source].file if parent and not reverse else None,
             import_line=parent.line if parent else None,
+            imports=nodes[parent.target].file if parent and reverse else None,
         ))
     return stops
 
@@ -117,15 +132,18 @@ def _describe(reason: str) -> str:
 @click.command()
 @click.argument("path", type=_existing_path(), default=".")
 @click.option("--start", metavar="FILE", help="Follow local imports from this project-relative file.")
+@click.option("--reverse", is_flag=True, help="Follow files that import --start, then their importers.")
 @click.option("--to", "destination", metavar="FILE", help="Show the shortest import path from --start.")
 @click.option("--limit", type=click.IntRange(1, 50), help="Maximum stops (default: 5, unlimited with --to).")
 @click.option("--json", "json_output", is_flag=True, help="Write the reading guide as JSON to stdout.")
 @click.option("--config", "config_path", type=_existing_path(), help="Explicit TOML configuration.")
 def tour(
-    path: Path, start: str | None, destination: str | None, limit: int | None,
+    path: Path, start: str | None, reverse: bool, destination: str | None, limit: int | None,
     json_output: bool, config_path: Path | None,
 ) -> None:
     """Get an offline reading guide to PATH, starting in the current folder by default."""
+    if reverse and start is None:
+        _usage("--reverse requires --start FILE")
     if destination is not None and start is None:
         _usage("--to requires --start FILE")
     try:
@@ -137,20 +155,23 @@ def tour(
         _usage(f"invalid configuration: {error}")
     graph = _cli_boundary(lambda: build_graph(path, config=config), failure="tour failed")
     default_limit = max(1, len(graph.nodes)) if destination is not None else 5
-    stops = _stops(graph, start, limit or default_limit, destination)
+    stops = _stops(graph, start, limit or default_limit, destination, reverse=reverse)
     if json_output:
         click.echo(json.dumps({
             "incomplete": graph.incomplete,
             "warnings": graph.metrics.warnings,
-            "steps": [asdict(stop) for stop in stops],
+            "steps": [stop.to_dict(reverse=reverse) for stop in stops],
         }, indent=2))
         return
 
     console = Console(highlight=False, markup=False)
     heading = "Import tour" if start else "Reading tour"
+    if reverse:
+        heading = "Reverse import tour"
     if destination is not None:
         hops = len(stops) - 1
-        heading = f"Shortest import path · {hops} hop{'s' if hops != 1 else ''}"
+        direction = "reverse " if reverse else ""
+        heading = f"Shortest {direction}import path · {hops} hop{'s' if hops != 1 else ''}"
     console.print(heading, style="bold cyan")
     if graph.incomplete:
         console.print("Partial index. Some files may be missing.", style="yellow")
@@ -160,9 +181,11 @@ def tour(
         console.print("No source files to recommend. Check the folder and ignore settings.")
     for number, stop in enumerate(stops, 1):
         console.print(Text(f"{number}. {stop.file}", style="bold"))
+        location = f":{stop.import_line}" if stop.import_line else ""
         if stop.imported_by:
-            location = f":{stop.import_line}" if stop.import_line else ""
             console.print(Text(f"   Imported by {stop.imported_by}{location}"))
+        elif stop.imports:
+            console.print(Text(f"   {stop.file}{location} imports {stop.imports}"))
         if stop.symbol:
             label = "Start at" if "entrypoint" in stop.reasons else "Symbol:"
             console.print(Text(f"   {label} {stop.symbol}", style="cyan"))

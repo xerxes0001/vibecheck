@@ -41,6 +41,7 @@ def test_import_tour_reports_nearest_parent_and_stops_at_cycles(tmp_path):
     result = runner.invoke(main, [*args, "--json"])
     assert result.exit_code == 0, result.output
     steps = json.loads(result.output)["steps"]
+    assert all("imports" not in step for step in steps)
     assert [(s["file"], s["imported_by"]) for s in steps] == [
         ("main.py", None), ("left.py", "main.py"), ("right.py", "main.py"),
         ("shared.py", "left.py"),
@@ -48,6 +49,32 @@ def test_import_tour_reports_nearest_parent_and_stops_at_cycles(tmp_path):
     short = runner.invoke(main, [*args, "--limit", "2"])
     assert short.exit_code == 0
     assert "Imported by main.py" in short.output
+    assert "right.py" not in short.output
+
+
+def test_reverse_tour_follows_importers_once_and_reports_their_lines(tmp_path):
+    for name, text in {
+        "main.py": "import right\nimport left\n",
+        "left.py": "# first importer\n\nimport shared\n",
+        "right.py": "import shared\n",
+        "shared.py": "import main\nimport leaf\n",
+        "leaf.py": "answer = 42\n",
+    }.items():
+        (tmp_path / name).write_text(text)
+    args = ["tour", str(tmp_path), "--start", "shared.py", "--reverse"]
+    runner = CliRunner()
+    result = runner.invoke(main, [*args, "--json"])
+    assert result.exit_code == 0, result.output
+    steps = json.loads(result.output)["steps"]
+    assert all(step["imported_by"] is None for step in steps)
+    assert [(s["file"], s["imports"], s["import_line"]) for s in steps] == [
+        ("shared.py", None, None), ("left.py", "shared.py", 3),
+        ("right.py", "shared.py", 1), ("main.py", "left.py", 2),
+    ]
+    short = runner.invoke(main, [*args, "--limit", "2"])
+    assert short.exit_code == 0, short.output
+    assert "Reverse import tour" in short.output
+    assert "left.py:3 imports shared.py" in short.output
     assert "right.py" not in short.output
 
 
@@ -92,6 +119,19 @@ def test_targeted_tour_prefers_shortest_route_and_points_to_import_lines(tmp_pat
     short = runner.invoke(main, [*args, "--limit", "2"])
     assert short.exit_code == 2 and "needs 3 stops" in short.output
 
+    reverse = ["tour", str(tmp_path), "--reverse", "--start", "end.py", "--to", "main.py"]
+    result = runner.invoke(main, [*reverse, "--json"])
+    assert result.exit_code == 0, result.output
+    steps = json.loads(result.output)["steps"]
+    assert [(s["file"], s["imports"], s["import_line"]) for s in steps] == [
+        ("end.py", None, None), ("beta.py", "end.py", 2), ("main.py", "beta.py", 3),
+    ]
+    text = runner.invoke(main, reverse)
+    assert "Shortest reverse import path · 2 hops" in text.output
+    assert "main.py:3 imports beta.py" in text.output
+    short = runner.invoke(main, [*reverse, "--limit", "2"])
+    assert short.exit_code == 2 and "needs 3 stops" in short.output
+
 
 def test_targeted_tour_handles_long_paths_and_direction(tmp_path):
     for i in range(7):
@@ -104,5 +144,25 @@ def test_targeted_tour_handles_long_paths_and_direction(tmp_path):
     assert len(json.loads(same.output)["steps"]) == 1
     reverse = runner.invoke(main, [*args, "--start", "part6.py", "--to", "part0.py"])
     assert reverse.exit_code == 2 and "no directed import path" in reverse.output
+    backward = [*args, "--reverse", "--start", "part6.py"]
+    assert len(json.loads(runner.invoke(main, backward).output)["steps"]) == 5
+    full = runner.invoke(main, [*backward, "--to", "part0.py"])
+    assert len(json.loads(full.output)["steps"]) == 7
+    wrong = runner.invoke(main, [*args, "--reverse", "--start", "part0.py", "--to", "part6.py"])
+    assert wrong.exit_code == 2 and "no directed import path" in wrong.output
     missing = runner.invoke(main, [*args, "--to", "part0.py"])
     assert missing.exit_code == 2 and "--to requires --start" in missing.output
+
+
+@pytest.mark.parametrize(("flags", "message"), [
+    ([], "--reverse requires --start FILE"),
+    (["--to", "main.py"], "--reverse requires --start FILE"),
+    (["--start", "missing.py"], "--start must match"),
+    (["--start", "main.py", "--to", "missing.py"], "--to must match"),
+    (["--start", "main.py", "--limit", "0"], "--limit"),
+    (["--start", "main.py", "--limit", "51"], "--limit"),
+])
+def test_reverse_tour_rejects_invalid_options(tmp_path, flags, message):
+    (tmp_path / "main.py").write_text("x = 1\n")
+    result = CliRunner().invoke(main, ["tour", str(tmp_path), "--reverse", *flags])
+    assert result.exit_code == 2 and message in result.output

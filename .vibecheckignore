@@ -4,5 +4,10 @@ tests/
 samples/
 docs/plans/
 
+# README screenshots are binary previews, not inputs to the source index.
+docs/assets/demo-brief.png
+docs/assets/demo-map.png
+docs/assets/demo-report.png
+
 # Local developer worktrees contain generated checkout copies.
 .worktrees/

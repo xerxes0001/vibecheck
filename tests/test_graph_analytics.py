@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from vibecheck.graph.analytics import (
     compute_analytics,
     compute_degrees,
@@ -134,6 +136,37 @@ def test_reading_order_is_explained_and_prioritizes_entrypoints() -> None:
     assert steps[0].reasons
     assert all(step.file for step in steps)
     assert any("entrypoint" in step.reasons for step in steps)
+
+
+@pytest.mark.parametrize(
+    ("file", "exports", "expected"),
+    [
+        (
+            "hotspots.py",
+            ("_CONFIG_PATH", "_skip_reading_order", "compute_degrees", "find_orphans"),
+            "compute_degrees",
+        ),
+        ("client.ts", ("API_URL", "Client", "connect"), "Client"),
+        ("support.py", ("RANK", "__all__", "__version__", "_build"), "_build"),
+        ("constants.py", ("DEFAULT", "LIMIT", "__all__"), "DEFAULT"),
+        ("empty.py", ("__all__",), ""),
+        ("empty.py", (), ""),
+    ],
+)
+def test_reading_order_prefers_useful_exports(
+    file: str, exports: tuple[str, ...], expected: str
+) -> None:
+    node = _node(f"file:{file}", file=file, exports=exports)
+    (step,) = select_reading_order(RepoGraph(nodes=(node,)))
+    assert step.symbol == expected
+
+
+def test_reading_order_prefers_python_entrypoint_main() -> None:
+    node = _node(
+        "entry:app.py", NodeKind.ENTRYPOINT, file="app.py", exports=("App", "main")
+    )
+    (step,) = select_reading_order(RepoGraph(nodes=(node,)))
+    assert step.symbol == "main"
 
 
 def test_flow_traces_route_to_data_and_carries_risk() -> None:
