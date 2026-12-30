@@ -89,6 +89,38 @@ def test_tour_honors_ignore_and_rejects_unknown_start(tmp_path):
         assert result.exit_code == 2 and "indexed source file" in result.output
 
 
+def test_tour_short_names_preserve_full_paths_and_import_lines(tmp_path):
+    source = tmp_path / "src" / "feature"
+    source.mkdir(parents=True)
+    (source / "view.js").write_text("// UI\nimport { x } from './data.js';\n")
+    (source / "data.js").write_text("export const x = 1;\n")
+    (tmp_path / "src" / "data.js").write_text("export const x = 2;\n")
+    args = ["tour", str(tmp_path), "--json", "--start", "view.js", "--to"]
+    runner = CliRunner()
+    ambiguous = runner.invoke(main, [*args, "data.js"])
+    assert ambiguous.exit_code == 2 and "--to matches 2 files" in ambiguous.output
+    assert ambiguous.output.index("src/data.js") < ambiguous.output.index("src/feature/data.js")
+    result = runner.invoke(main, [*args, r"feature\data.js"])
+    assert result.exit_code == 0, result.output
+    steps = json.loads(result.output)["steps"]
+    assert [(s["file"], s["import_line"]) for s in steps] == [
+        ("src/feature/view.js", None), ("src/feature/data.js", 2),
+    ]
+
+
+def test_tour_prefers_exact_paths_and_respects_explicit_root(tmp_path):
+    (tmp_path / "nested").mkdir()
+    for name in ("app.py", "nested/app.py", "nested/other.py"):
+        (tmp_path / name).write_text("answer = 42\n")
+    args = ["tour", str(tmp_path), "--json", "--start"]
+    runner = CliRunner()
+    result = runner.invoke(main, [*args, "app.py"])
+    assert json.loads(result.output)["steps"][0]["file"] == "app.py"
+    for invalid in ("./other.py", "ther.py", "../other.py", "/other.py", r"C:\other.py"):
+        result = runner.invoke(main, [*args, invalid])
+        assert result.exit_code == 2 and "--start must match" in result.output
+
+
 def test_tour_warns_when_index_is_incomplete(tmp_path):
     (tmp_path / "bad.py").write_bytes(b"\x00" * 100)
     result = CliRunner().invoke(main, ["tour", str(tmp_path), "--json"])

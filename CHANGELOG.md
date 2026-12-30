@@ -8,6 +8,8 @@ versioning.
 
 ### Added
 
+- `tour --start` and `--to` accept unique filenames and trailing paths. Ambiguous
+  names show matching files, and `./` requests an exact project-relative path.
 - `tour --start FILE --reverse` traces files that depend on `FILE`, including
   the line in each importer. Combine with `--to` for a shortest reverse path.
 - `tour --start FILE --to FILE` finds the shortest local import path and shows

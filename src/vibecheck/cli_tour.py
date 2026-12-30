@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import click
 from rich.console import Console
@@ -41,11 +41,25 @@ class TourStop:
 
 
 def _resolve_file(nodes: dict[str, GraphNode], value: str, option: str) -> str:
-    path = PurePosixPath(value.replace("\\", "/")).as_posix()
-    matches = [node.id for node in nodes.values() if node.file == path]
+    """Resolve indexed names only, preferring an exact project-relative path."""
+    raw = value.replace("\\", "/")
+    path = PurePosixPath(raw)
+    error = f"{option} must match one indexed source file relative to PATH"
+    if not path.parts or path.is_absolute() or PureWindowsPath(raw).drive or ".." in path.parts:
+        _usage(error)
+    name = path.as_posix()
+    matches = [node for node in nodes.values() if node.file == name]
+    if not matches and not raw.startswith("./"):
+        # Match complete path components, never e.g. `app.py` against `myapp.py`.
+        matches = [node for node in nodes.values() if node.file.endswith("/" + name)]
+    if not matches:
+        _usage(error)
     if len(matches) != 1:
-        _usage(f"{option} must match one indexed source file relative to PATH")
-    return matches[0]
+        paths = sorted(node.file for node in matches)
+        examples = "\n".join(f"  {item!r}" for item in paths[:5])
+        more = f"\n  … and {len(paths) - 5} more" if len(paths) > 5 else ""
+        _usage(f"{option} matches {len(paths)} files. Use a longer path:\n{examples}{more}")
+    return matches[0].id
 
 
 def _import_path(
@@ -131,9 +145,9 @@ def _describe(reason: str) -> str:
 
 @click.command()
 @click.argument("path", type=_existing_path(), default=".")
-@click.option("--start", metavar="FILE", help="Follow local imports from this project-relative file.")
+@click.option("--start", metavar="FILE", help="Start from a relative path or unique filename.")
 @click.option("--reverse", is_flag=True, help="Follow files that import --start, then their importers.")
-@click.option("--to", "destination", metavar="FILE", help="Show the shortest import path from --start.")
+@click.option("--to", "destination", metavar="FILE", help="Trace the shortest path to a relative path or unique filename.")
 @click.option("--limit", type=click.IntRange(1, 50), help="Maximum stops (default: 5, unlimited with --to).")
 @click.option("--json", "json_output", is_flag=True, help="Write the reading guide as JSON to stdout.")
 @click.option("--config", "config_path", type=_existing_path(), help="Explicit TOML configuration.")

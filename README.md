@@ -90,13 +90,18 @@ vibecheck tour --start src/vibecheck/cli.py --limit 8
 # How does the package launcher reach the tour command?
 vibecheck tour --start src/vibecheck/__main__.py --to src/vibecheck/cli_tour.py
 # Before editing the tour command, find the files that depend on it:
-vibecheck tour --start src/vibecheck/cli_tour.py --reverse
+vibecheck tour --start cli_tour.py --reverse
 vibecheck tour . --json > /tmp/reading-guide.json
 ```
 
 The default tour ranks source files by their role and connections. Symbol hints
 favor public function and class names over constants, using naming conventions.
-With `--start`, use a path relative to the project root. Direct imports come first, then their
+For `--start` and `--to`, exact project-relative paths take priority. You can also
+use a unique filename or trailing path such as `graph/hotspots.py`. If several
+files match, the CLI lists up to five candidates. Prefix a path with `./` to
+require an exact match from the project root.
+
+Direct imports come first, then their
 dependencies. Each file appears once, even in a cycle. The tour uses the local
 architecture index only. Dynamic or unresolved imports may be absent.
 Add `--to FILE` to follow only the shortest directed import path. For example,
