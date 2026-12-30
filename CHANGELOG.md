@@ -8,6 +8,8 @@ versioning.
 
 ### Added
 
+- `tour --to FILE` finds the shortest route from a detected entry point when
+  `--start` is omitted. Explicit starting files still take priority.
 - `tour --start` and `--to` accept unique filenames and trailing paths. Ambiguous
   names show matching files, and `./` requests an exact project-relative path.
 - `tour --start FILE --reverse` traces files that depend on `FILE`, including

@@ -18,6 +18,7 @@ from vibecheck.graph import (
     EdgeKind,
     GraphEdge,
     GraphNode,
+    NodeKind,
     RepoGraph,
     build_graph,
     select_reading_order,
@@ -63,10 +64,26 @@ def _resolve_file(nodes: dict[str, GraphNode], value: str, option: str) -> str:
 
 
 def _import_path(
-    graph: RepoGraph, nodes: dict[str, GraphNode], root: str, target: str | None, limit: int,
-    *, reverse: bool,
+    graph: RepoGraph,
+    nodes: dict[str, GraphNode],
+    root: str | None,
+    target: str | None,
+    limit: int,
+    *,
+    reverse: bool,
 ) -> list[tuple[str, GraphEdge | None]]:
-    """Walk local imports breadth-first, keeping only one predecessor per file."""
+    """Walk once from the chosen file, or from all entry points at distance zero."""
+    if root is None:
+        # Seed one queue in path order so equal-length routes have a stable winner.
+        roots = sorted(
+            (node.id for node in nodes.values() if node.kind is NodeKind.ENTRYPOINT),
+            key=lambda key: (nodes[key].file, key),
+        )
+        if not roots:
+            _usage("No entry points detected; --to requires --start FILE in this project.")
+    else:
+        roots = [root]
+
     adjacent: dict[str, list[tuple[str, GraphEdge]]] = defaultdict(list)
     for edge in graph.edges:
         if edge.kind is not EdgeKind.IMPORTS or edge.source not in nodes or edge.target not in nodes:
@@ -76,8 +93,8 @@ def _import_path(
             adjacent[edge.target].append((edge.source, edge))
         else:
             adjacent[edge.source].append((edge.target, edge))
-    parents: dict[str, GraphEdge | None] = {root: None}
-    queue = deque([root])
+    parents: dict[str, GraphEdge | None] = dict.fromkeys(roots)
+    queue = deque(roots)
     while queue:
         current = queue.popleft()
         if target is None and len(parents) >= limit:
@@ -98,6 +115,11 @@ def _import_path(
                 if target is None and len(parents) >= limit:
                     break
     if target is not None:
+        if root is None:
+            _usage(
+                "No indexed import path from any detected entry point to --to. "
+                "Choose a starting file with --start FILE."
+            )
         _usage("no directed import path found in the index; try swapping --start and --to")
     return list(parents.items())
 
@@ -105,7 +127,7 @@ def _import_path(
 def _stops(
     graph: RepoGraph, start: str | None, limit: int, destination: str | None, *, reverse: bool,
 ) -> list[TourStop]:
-    if start is None:
+    if start is None and destination is None:
         ranked = graph.reading_order
         if limit > READING_ORDER_LIMIT:
             ranked = select_reading_order(graph, limit=limit)
@@ -113,11 +135,11 @@ def _stops(
 
     # Resolve only indexed files. Do not open a second path supplied by the caller.
     nodes = {node.id: node for node in graph.nodes if node.id.startswith(("entry:", "file:"))}
-    root = _resolve_file(nodes, start, "--start")
+    root = _resolve_file(nodes, start, "--start") if start is not None else None
     target = _resolve_file(nodes, destination, "--to") if destination is not None else None
     route = _import_path(graph, nodes, root, target, limit, reverse=reverse)
     if len(route) > limit:
-        _usage(f"the shortest import path needs {len(route)} stops; increase --limit")
+        _usage(f"the shortest import path needs {len(route)} stops; omit --limit for the full path")
     steps = {s.node_id: s for s in select_reading_order(graph, limit=len(nodes))}
     stops: list[TourStop] = []
     for node_id, parent in route:
@@ -147,7 +169,10 @@ def _describe(reason: str) -> str:
 @click.argument("path", type=_existing_path(), default=".")
 @click.option("--start", metavar="FILE", help="Start from a relative path or unique filename.")
 @click.option("--reverse", is_flag=True, help="Follow files that import --start, then their importers.")
-@click.option("--to", "destination", metavar="FILE", help="Trace the shortest path to a relative path or unique filename.")
+@click.option(
+    "--to", "destination", metavar="FILE",
+    help="Trace the shortest import path from --start or the nearest detected entry point.",
+)
 @click.option("--limit", type=click.IntRange(1, 50), help="Maximum stops (default: 5, unlimited with --to).")
 @click.option("--json", "json_output", is_flag=True, help="Write the reading guide as JSON to stdout.")
 @click.option("--config", "config_path", type=_existing_path(), help="Explicit TOML configuration.")
@@ -158,8 +183,6 @@ def tour(
     """Get an offline reading guide to PATH, starting in the current folder by default."""
     if reverse and start is None:
         _usage("--reverse requires --start FILE")
-    if destination is not None and start is None:
-        _usage("--to requires --start FILE")
     try:
         config = load_config(
             path if path.is_dir() else path.parent,
@@ -186,6 +209,8 @@ def tour(
         hops = len(stops) - 1
         direction = "reverse " if reverse else ""
         heading = f"Shortest {direction}import path · {hops} hop{'s' if hops != 1 else ''}"
+        if start is None:
+            heading += " from nearest entry point"
     console.print(heading, style="bold cyan")
     if graph.incomplete:
         console.print("Partial index. Some files may be missing.", style="yellow")

@@ -87,6 +87,8 @@ Gitleaks, ESLint, npm audit) — with built-in fallbacks so the core never depen
 vibecheck tour . --limit 3
 # From this repository's root, follow the CLI into the modules it imports:
 vibecheck tour --start src/vibecheck/cli.py --limit 8
+# Know the destination but not where to begin? Find the nearest entry point:
+vibecheck tour --to graph/hotspots.py
 # How does the package launcher reach the tour command?
 vibecheck tour --start src/vibecheck/__main__.py --to src/vibecheck/cli_tour.py
 # Before editing the tour command, find the files that depend on it:
@@ -101,13 +103,16 @@ use a unique filename or trailing path such as `graph/hotspots.py`. If several
 files match, the CLI lists up to five candidates. Prefix a path with `./` to
 require an exact match from the project root.
 
-Direct imports come first, then their
-dependencies. Each file appears once, even in a cycle. The tour uses the local
-architecture index only. Dynamic or unresolved imports may be absent.
-Add `--to FILE` to follow only the shortest directed import path. For example,
-the launcher example visits `__main__.py` → `cli.py` → `cli_tour.py`. Each hop
-points to the import line in the preceding file. Ties use alphabetical file order.
-This describes imports, not runtime calls.
+With `--start FILE`, direct imports come first, then their dependencies. Each
+file appears once, even in a cycle. The tour uses the local architecture index.
+It follows imports, not runtime calls. Dynamic or unresolved imports may be absent.
+
+Use `--to FILE` on its own to find the shortest import path from any detected
+entry point. For example, `vibecheck tour --to cli_tour.py` starts at `cli.py`.
+To trace the longer route from the package launcher, specify `--start` as well:
+`__main__.py` → `cli.py` → `cli_tour.py`. Each hop points to the import line in
+the preceding file. Ties use alphabetical file order. If no detected entry point
+reaches the destination, use `--start` to choose another starting file.
 
 Use `--reverse` with `--start` to find direct importers first, then their importers.
 For example, `cli.py` imports `cli_tour.py`, and `__main__.py` imports `cli.py`.
