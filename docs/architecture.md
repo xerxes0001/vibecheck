@@ -123,8 +123,8 @@ masking cannot drift between them.
   Semgrep lives in its own virtualenv so its `rich~=13.5.2` constraint cannot conflict with
   VibeCheck's pinned `rich==13.9.4`, and `pip check` runs in every virtualenv. The runtime
   runs as the non-root `vibecheck` user.
-- `uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck`,
-  `pipx install git+https://github.com/MaxwithU19/vibecheck`, and Docker are first-class entry points.
+- `uvx --from git+https://github.com/xerxes0001/vibecheck vibecheck`,
+  `pipx install git+https://github.com/xerxes0001/vibecheck`, and Docker are first-class entry points.
 
 ## Testing
 

@@ -36,7 +36,7 @@ _INFRA_NAMES = {
     "bun.lock", "bun.lockb", "pyproject.toml", "uv.lock", "poetry.lock",
     "pipfile", "pipfile.lock", "requirements.txt", "vercel.json",
     "netlify.toml", "railway.json", "fly.toml", "render.yaml", "procfile",
-    "database.rules.json",
+    "database.rules.json", ".vibecheckignore", ".gitignore", ".dockerignore",
 }
 _SKIPPED_SUFFIXES = {".md", ".rst", ".png", ".jpg", ".jpeg", ".gif", ".pdf"}
 _JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs"}

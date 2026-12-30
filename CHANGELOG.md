@@ -4,6 +4,17 @@ All notable changes to VibeCheck are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic
 versioning.
 
+## [Unreleased]
+
+### Added
+
+- `vibecheck tour` prints a ranked, offline reading guide. Use `--start FILE` to
+  follow local imports, `--limit` to choose the length, or `--json` for scripts.
+
+### Fixed
+
+- Installation examples and package links now point to `xerxes0001/vibecheck`.
+
 ## [2.2.1] - 2026-12-28
 
 ### Fixed

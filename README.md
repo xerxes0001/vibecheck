@@ -1,13 +1,11 @@
 # VibeCheck v2.2.1
 
-[![VibeCheck](https://vibecheck-web-p2ll.onrender.com/badge/MaxwithU19/vibecheck.svg)](https://vibecheck-web-p2ll.onrender.com)
+**Find your way around a codebase, review changes, and decide what to fix before you ship.**
 
-**Try it now — zero install:** paste any public GitHub repo URL at
-**[vibecheck-web-p2ll.onrender.com](https://vibecheck-web-p2ll.onrender.com)** — or swap the host:
-`https://vibecheck-web-p2ll.onrender.com/<owner>/<repo>`.
-Hosted **Streamable HTTP MCP**: `https://vibecheck-web-p2ll.onrender.com/mcp`.
+[Quickstart](#30-second-quickstart) · [Reading tour](#vibecheck-tour-path) · [Architecture map](docs/map.md) · [Study brief](docs/brief.md) · [MCP](docs/mcp.md) · [CI](docs/ci.md)
 
-**The security, verification and deployment-readiness scanner for AI-written ("vibe-coded") software.**
+New to a repo? Run `vibecheck tour` in its root. Get five files to read, the symbols
+to look for, and the reasons they matter. It runs locally with no account or API key.
 
 Point it at a folder and it tells you, in plain English, what is risky, what could happen
 in real life, and what to paste back into your assistant to fix it. It is local and
@@ -15,10 +13,9 @@ read-only: it never imports or executes your code, never installs your dependenc
 never writes a file unless you pass an explicit output option. The deterministic core
 works offline with only Python 3.11, Click and Rich.
 
-[**▶ Open the live interactive sample report**](https://maxwithu19.github.io/vibecheck/demo/messy-app-report.html)
+Upstream demos: [**Interactive sample report**](https://maxwithu19.github.io/vibecheck/demo/messy-app-report.html)
 · [**Architecture map demo**](https://maxwithu19.github.io/vibecheck/demo/messy-app-map.html)
 · [**Study brief demo**](https://maxwithu19.github.io/vibecheck/demo/messy-app-brief.html)
-· [Architecture](docs/architecture.md) · [Study brief](docs/brief.md) · [Map & lenses](docs/map.md) · [MCP server](docs/mcp.md) · [CI / GitHub Action](docs/ci.md)
 
 | Findings report | Architecture map | Interview study brief |
 |---|---|---|
@@ -27,17 +24,21 @@ works offline with only Python 3.11, Click and Rich.
 ## 30-second quickstart
 
 ```bash
-# no install needed (Python 3.11+): run straight from GitHub
-uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck scan . --html --open
+# Python 3.11+ and Git. Install once, then run inside your project.
+pipx install git+https://github.com/xerxes0001/vibecheck
+vibecheck tour
+vibecheck doctor --compact
+```
 
-# or install once from GitHub (the printed package name on PyPI is still pending)
-pipx install git+https://github.com/MaxwithU19/vibecheck
+Other ways to explore a project:
+
+```bash
 vibecheck scan . --offline --out vibecheck-report.html
 vibecheck map . --offline --out vibecheck-map.html   # interactive architecture map
 vibecheck brief . --offline --html --open            # study deck + interview questions
 vibecheck mcp            # stdio MCP server for Claude Code, Cursor, OpenCode, Windsurf
 
-# Docker: build locally today; the official image is ghcr.io/maxwithu19/vibecheck once tagged
+# Docker: build locally from a checkout of this repository
 docker build -t vibecheck .
 docker run --rm -v "$PWD":/work vibecheck scan /work --offline --out /work/report.html
 ```
@@ -79,6 +80,22 @@ Gitleaks, ESLint, npm audit) — with built-in fallbacks so the core never depen
   sabotage, and moved secrets.
 
 ## Commands
+
+### `vibecheck tour [PATH]`
+
+```bash
+vibecheck tour . --limit 3
+# From this repository's root, follow the CLI into the modules it imports:
+vibecheck tour --start src/vibecheck/cli.py --limit 8
+vibecheck tour . --json > /tmp/reading-guide.json
+```
+
+The default tour ranks source files by their role and connections. With `--start`,
+use a path relative to the project root. Direct imports come first, then their
+dependencies. Each file appears once, even in a cycle. The tour uses the local
+architecture index only. Dynamic or unresolved imports may be absent.
+Use `--limit 1..50` (default 5) and `--config PATH` for a custom configuration.
+JSON includes `steps`, `incomplete`, and `warnings`.
 
 ### `vibecheck scan PATH`
 
@@ -329,7 +346,7 @@ bounded to 32,000 characters).
   "mcpServers": {
     "vibecheck": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/MaxwithU19/vibecheck", "vibecheck", "mcp"]
+      "args": ["--from", "git+https://github.com/xerxes0001/vibecheck", "vibecheck", "mcp"]
     }
   }
 }
@@ -347,7 +364,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: your-org/vibecheck@v2
+      - uses: xerxes0001/vibecheck@main
         with:
           path: .
           offline: "true"
@@ -421,9 +438,9 @@ VibeCheck ships six sample projects used by the test suite:
 ## Installation
 
 ```bash
-uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck scan .    # one-off run
-pipx install git+https://github.com/MaxwithU19/vibecheck                  # permanent CLI install
-pipx install "git+https://github.com/MaxwithU19/vibecheck#egg=vibecheck[dev]"  # with pytest + ruff
+uvx --from git+https://github.com/xerxes0001/vibecheck vibecheck tour .    # one-off tour
+uvx --from git+https://github.com/xerxes0001/vibecheck vibecheck scan .    # one-off run
+pipx install git+https://github.com/xerxes0001/vibecheck                  # permanent CLI install
 ```
 
 *(A PyPI package name is not yet published — the bare `vibecheck` name on PyPI belongs to
@@ -460,4 +477,4 @@ their tests.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Based on [MaxwithU19/vibecheck](https://github.com/MaxwithU19/vibecheck).

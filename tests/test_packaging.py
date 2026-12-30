@@ -67,14 +67,17 @@ def test_distribution_packages_the_rule_schema_and_typosquat_data():
 
 def test_readme_has_a_thirty_second_quickstart():
     assert "## 30-second quickstart" in README
-    assert "uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck scan ." in README
-    assert "pipx install git+https://github.com/MaxwithU19/vibecheck" in README
+    repo = PYPROJECT["project"]["urls"]["Repository"]
+    assert repo == "https://github.com/xerxes0001/vibecheck"
+    assert f"uvx --from git+{repo} vibecheck scan ." in README
+    assert f"pipx install git+{repo}" in README
+    assert f"uvx --from git+{repo} vibecheck tour ." in README
     assert "docker build -t vibecheck ." in README
     assert "docker run" in README
 
 
 def test_readme_documents_every_click_command_and_flag():
-    command_names = {"scan", "verify", "doctor", "rules", "mcp"}
+    command_names = {"scan", "verify", "doctor", "rules", "mcp", "tour"}
     assert command_names <= set(main.commands)
     for name in command_names:
         assert f"vibecheck {name}" in README

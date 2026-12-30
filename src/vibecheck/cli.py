@@ -16,6 +16,7 @@ from vibecheck.cli_support import (
     _is_interactive_tty,
     _temp_html_path,
 )
+from vibecheck.cli_tour import tour
 from vibecheck.cli_verify import verify
 from vibecheck.engine import run_scan
 
@@ -28,6 +29,7 @@ def main() -> None:
 
 main.add_command(scan)
 main.add_command(map_command)
+main.add_command(tour)
 main.add_command(verify)
 main.add_command(doctor)
 main.add_command(rules)

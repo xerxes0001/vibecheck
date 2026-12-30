@@ -25,11 +25,11 @@ ai = []
 mcp = []
 
 [project.urls]
-Homepage = "https://github.com/MaxwithU19/vibecheck"
-Repository = "https://github.com/MaxwithU19/vibecheck"
-Issues = "https://github.com/MaxwithU19/vibecheck/issues"
-Changelog = "https://github.com/MaxwithU19/vibecheck/blob/main/CHANGELOG.md"
-Demo = "https://maxwithu19.github.io/vibecheck/"
+Homepage = "https://github.com/xerxes0001/vibecheck"
+Repository = "https://github.com/xerxes0001/vibecheck"
+Issues = "https://github.com/xerxes0001/vibecheck/issues"
+Changelog = "https://github.com/xerxes0001/vibecheck/blob/main/CHANGELOG.md"
+Demo = "https://github.com/xerxes0001/vibecheck/tree/main/docs/demo"
 
 [tool.hatch.build]
 artifacts = [
