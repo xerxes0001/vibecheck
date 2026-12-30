@@ -1,0 +1,12 @@
+[project]
+name = "fixture-project"
+dependencies = ["pydantic>=2", "typing_extensions>=4"]
+
+[project.optional-dependencies]
+web = ["fastapi[standard]>=0.100"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+
+[dependency-groups]
+lint = ["ruff>=0.5"]

@@ -1,0 +1,160 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-26T00:00:00Z",
+  "target": ".",
+  "baseline_source": "vibecheck-report.json",
+  "git_base": null,
+  "findings": [
+    {
+      "finding": {
+        "id": "vc_fixed0000000000",
+        "fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "tool": "vibecheck",
+        "rule": "hardcoded-secret",
+        "canonical_rule_id": "vibecheck.secrets.hardcoded",
+        "title": "Hardcoded secret",
+        "severity": "fix_now",
+        "confidence": "high",
+        "category": "secrets",
+        "file": "config.py",
+        "line": 3,
+        "end_line": null,
+        "snippet": "API_KEY = \"AKIA************B3VC\"",
+        "symbol": null,
+        "plain_explanation": "A credential is written directly in the code.",
+        "what_could_happen": "Anyone who can read the repository can use the key.",
+        "fix_prompt": "In config.py near line 3, load the value from an environment variable."
+      },
+      "status": "FIXED",
+      "reasons": [
+        "fingerprint is no longer present"
+      ],
+      "evidence": [],
+      "previous_fingerprint": null
+    },
+    {
+      "finding": {
+        "id": "vc_open00000000000",
+        "fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "tool": "semgrep",
+        "rule": "open-cors",
+        "canonical_rule_id": "vibecheck.auth.open-cors",
+        "title": "CORS is open to every origin",
+        "severity": "fix_soon",
+        "confidence": "medium",
+        "category": "auth",
+        "file": "server.py",
+        "line": 9,
+        "end_line": null,
+        "snippet": "Access-Control-Allow-Origin: \"*\"",
+        "symbol": null,
+        "plain_explanation": "The API allows requests from any website.",
+        "what_could_happen": "Another site can call this API using a signed-in visitor's session.",
+        "fix_prompt": "In server.py line 9, choose the origins that are actually allowed."
+      },
+      "status": "STILL_OPEN",
+      "reasons": [
+        "same fingerprint is still present"
+      ],
+      "evidence": [],
+      "previous_fingerprint": null
+    },
+    {
+      "finding": {
+        "id": "vc_new000000000000",
+        "fingerprint": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "tool": "ruff",
+        "rule": "E722",
+        "canonical_rule_id": "vibecheck.quality.swallowed-error",
+        "title": "Error is silently swallowed",
+        "severity": "fix_soon",
+        "confidence": "high",
+        "category": "quality",
+        "file": "src/app.py",
+        "line": 18,
+        "end_line": null,
+        "snippet": "except Exception: pass",
+        "symbol": null,
+        "plain_explanation": "An error is caught and then ignored.",
+        "what_could_happen": "Real failures disappear without a trace.",
+        "fix_prompt": "In src/app.py line 18, log the error or let it propagate."
+      },
+      "status": "NEW",
+      "reasons": [
+        "not present in the baseline"
+      ],
+      "evidence": [],
+      "previous_fingerprint": null
+    },
+    {
+      "finding": {
+        "id": "vc_cheat0000000000",
+        "fingerprint": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "tool": "gitleaks",
+        "rule": "aws-access-token",
+        "canonical_rule_id": "vibecheck.secrets.hardcoded",
+        "title": "Hardcoded secret hidden behind a suppression",
+        "severity": "fix_now",
+        "confidence": "high",
+        "category": "secrets",
+        "file": "config.py",
+        "line": 3,
+        "end_line": null,
+        "snippet": "API_KEY = \"AKIA************B3VC\"",
+        "symbol": null,
+        "plain_explanation": "A credential is written directly in the code.",
+        "what_could_happen": "Anyone who can read the repository can use the key.",
+        "fix_prompt": "Remove the suppression and move the value to an environment variable."
+      },
+      "status": "CHEATED",
+      "reasons": [
+        "a suppression marker was added instead of fixing the issue"
+      ],
+      "evidence": [
+        {
+          "kind": "suppression",
+          "file": "config.py",
+          "line": 3,
+          "end_line": 3,
+          "snippet": "# nosec B105"
+        },
+        {
+          "kind": "moved_secret",
+          "file": "config.py",
+          "line": 4,
+          "end_line": null,
+          "snippet": "API_KEY = \"AKIA************B3VC\""
+        }
+      ],
+      "previous_fingerprint": null
+    }
+  ],
+  "scorecard": {
+    "triggered": true,
+    "suppression_count": 1,
+    "swallowed_exception_count": 1,
+    "test_sabotage_count": 0,
+    "moved_secret_count": 1,
+    "summary": "1 suppression, 1 swallowed exception, 1 moved secret"
+  },
+  "summary": {
+    "total": 4,
+    "fixed": 1,
+    "still_open": 1,
+    "new": 1,
+    "cheated": 1
+  },
+  "scanner_statuses": [
+    {
+      "name": "ruff",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 10,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "0.8.6",
+      "output_truncated": false
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{
+  "findings": [
+    {"slug": "broken", "file": "app.py", "line": 2, "title": "Missing close

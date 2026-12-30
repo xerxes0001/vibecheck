@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibecheck.dev/schemas/verify-report.schema.json",
+  "title": "VibeCheck VerifyReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "target",
+    "baseline_source",
+    "git_base",
+    "findings",
+    "scorecard",
+    "summary",
+    "scanner_statuses"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "baseline_source": {
+      "type": "string"
+    },
+    "git_base": {
+      "type": ["string", "null"]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verify_finding"
+      }
+    },
+    "scorecard": {
+      "$ref": "#/$defs/scorecard"
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "scanner_statuses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scanner_status"
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fingerprint",
+        "tool",
+        "rule",
+        "canonical_rule_id",
+        "title",
+        "severity",
+        "confidence",
+        "category",
+        "file",
+        "line",
+        "end_line",
+        "snippet",
+        "symbol",
+        "plain_explanation",
+        "what_could_happen",
+        "fix_prompt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "canonical_rule_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["fix_now", "fix_soon", "minor"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["secrets", "auth", "supply_chain", "baas", "quality"]
+        },
+        "file": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "end_line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": ["string", "null"]
+        },
+        "plain_explanation": {
+          "type": "string"
+        },
+        "what_could_happen": {
+          "type": "string"
+        },
+        "fix_prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "verify_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "file", "line", "end_line", "snippet"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "suppression",
+            "swallowed_exception",
+            "test_sabotage",
+            "moved_secret"
+          ]
+        },
+        "file": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "end_line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string"
+        }
+      }
+    },
+    "verify_finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "finding",
+        "status",
+        "reasons",
+        "evidence",
+        "previous_fingerprint"
+      ],
+      "properties": {
+        "finding": {
+          "$ref": "#/$defs/finding"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["FIXED", "STILL_OPEN", "NEW", "CHEATED"]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/verify_evidence"
+          }
+        },
+        "previous_fingerprint": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "scorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triggered",
+        "suppression_count",
+        "swallowed_exception_count",
+        "test_sabotage_count",
+        "moved_secret_count",
+        "summary"
+      ],
+      "properties": {
+        "triggered": {
+          "type": "boolean"
+        },
+        "suppression_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "swallowed_exception_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test_sabotage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moved_secret_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "fixed", "still_open", "new", "cheated"],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "still_open": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cheated": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "scanner_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "status",
+        "reason",
+        "duration_ms",
+        "findings_count",
+        "fallback_for",
+        "version",
+        "output_truncated"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["builtin", "external", "ai"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ran", "missing", "failed", "skipped", "timed_out", "cached"]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallback_for": {
+          "type": ["string", "null"]
+        },
+        "version": {
+          "type": ["string", "null"]
+        },
+        "output_truncated": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

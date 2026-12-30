@@ -1,0 +1,8 @@
+{
+  "name": "vibecheck-clean-js",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "typescript": "5.6.0"
+  }
+}

@@ -1,301 +1,463 @@
-# VibeCheck
+# VibeCheck v2.2.1
 
-VibeCheck is a command-line tool for people who build apps by asking AI for the code and cannot
-read it well: it scans a project folder and writes one report that says what is broken, why it
-matters, and what to paste back into your AI to fix it.
+[![VibeCheck](https://vibecheck-web-p2ll.onrender.com/badge/MaxwithU19/vibecheck.svg)](https://vibecheck-web-p2ll.onrender.com)
 
-![A VibeCheck report on a deliberately broken sample project](docs/report.png)
+**Try it now — zero install:** paste any public GitHub repo URL at
+**[vibecheck-web-p2ll.onrender.com](https://vibecheck-web-p2ll.onrender.com)** — or swap the host:
+`https://vibecheck-web-p2ll.onrender.com/<owner>/<repo>`.
+Hosted **Streamable HTTP MCP**: `https://vibecheck-web-p2ll.onrender.com/mcp`.
 
-It runs scanners that already exist, plus nine checks of its own for the mistakes AI-written code
-tends to make, and explains each finding in plain words. It never runs, imports, builds or installs
-the project it looks at, and it never changes a file in it.
+**The security, verification and deployment-readiness scanner for AI-written ("vibe-coded") software.**
 
-## Install
+Point it at a folder and it tells you, in plain English, what is risky, what could happen
+in real life, and what to paste back into your assistant to fix it. It is local and
+read-only: it never imports or executes your code, never installs your dependencies, and
+never writes a file unless you pass an explicit output option. The deterministic core
+works offline with only Python 3.11, Click and Rich.
 
-You need Python 3.11 or newer. On Windows, tick **Add Python to PATH** during the Python installer.
+[**▶ Open the live interactive sample report**](https://maxwithu19.github.io/vibecheck/demo/messy-app-report.html)
+· [**Architecture map demo**](https://maxwithu19.github.io/vibecheck/demo/messy-app-map.html)
+· [**Study brief demo**](https://maxwithu19.github.io/vibecheck/demo/messy-app-brief.html)
+· [Architecture](docs/architecture.md) · [Study brief](docs/brief.md) · [Map & lenses](docs/map.md) · [MCP server](docs/mcp.md) · [CI / GitHub Action](docs/ci.md)
 
-```bash
-git clone https://github.com/xerxes0001/vibecheck.git
-cd vibecheck
-python -m venv .venv
-```
+| Findings report | Architecture map | Interview study brief |
+|---|---|---|
+| ![Findings report](docs/assets/demo-report.png) | ![Architecture map](docs/assets/demo-map.png) | ![Study brief](docs/assets/demo-brief.png) |
 
-Activate the environment. In PowerShell:
-
-```powershell
-.venv\Scripts\activate
-```
-
-If PowerShell refuses to run the activate script, run
-`Set-ExecutionPolicy -Scope Process RemoteSigned` once, then try again. In macOS or Linux:
+## 30-second quickstart
 
 ```bash
-source .venv/bin/activate
+# no install needed (Python 3.11+): run straight from GitHub
+uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck scan . --html --open
+
+# or install once from GitHub (the printed package name on PyPI is still pending)
+pipx install git+https://github.com/MaxwithU19/vibecheck
+vibecheck scan . --offline --out vibecheck-report.html
+vibecheck map . --offline --out vibecheck-map.html   # interactive architecture map
+vibecheck brief . --offline --html --open            # study deck + interview questions
+vibecheck mcp            # stdio MCP server for Claude Code, Cursor, OpenCode, Windsurf
+
+# Docker: build locally today; the official image is ghcr.io/maxwithu19/vibecheck once tagged
+docker build -t vibecheck .
+docker run --rm -v "$PWD":/work vibecheck scan /work --offline --out /work/report.html
 ```
 
-Install VibeCheck and its test tools:
+`--json`, `--sarif` and `--prompt-bundle` give CI, code-scanning and AI-agent outputs;
+`--offline` guarantees zero outbound requests and `vibecheck verify` proves an AI agent
+fixed findings instead of hiding them.
+
+## What VibeCheck catches that ordinary linters miss
+
+| Signal | What it catches |
+|---|---|
+| **Secrets** | Hardcoded credentials, client-exposed `NEXT_PUBLIC_*`/`VITE_*` env vars, Supabase `service_role` keys, leaked AWS/Stripe/OpenAI keys (always redacted) |
+| **Slopsquatting** | Nonexistent/hallucinated packages, packages registered in the last 30 days, typosquatted *direct* dependencies — across npm, PyPI and 9 manifest/lock formats, offline too |
+| **BaaS & database** | Firebase `allow read, write: if true`; Supabase/Postgres tables missing Row Level Security |
+| **Wallet-draining routes** | Unauthenticated AI/payment API routes (OpenAI, Anthropic, Gemini, Replicate, Stripe) and mutating endpoints with no auth or rate limit |
+| **Auth & sessions** | Auth bypasses, JWT `alg:none`/`verify_signature=False`, insecure cookie flags, `localhost` API URLs shipped to the frontend |
+| **Deploy & agent glue** | Dockerfile root users, secrets in `ENV`/`ARG`, `:latest`; `shell=True` with request data, raw SQL formatting, path joins |
+| **AI anti-cheat (`verify`)** | A coding agent "fixing" findings with `# noqa` / `eslint-disable`, `except Exception: pass`, skipped tests or a secret moved to another file is caught and scored as `CHEATED` |
+
+Then it adds 7 external scanners when available (Ruff, Bandit, pip-audit, Semgrep,
+Gitleaks, ESLint, npm audit) — with built-in fallbacks so the core never depends on them.
+
+## What VibeCheck tells you
+
+- **Deploy readiness banner** — `READY TO SHIP`, `FIX BEFORE LAUNCH`, or
+  `DO NOT DEPLOY — CRITICAL LEAKS`, with the concrete reasons behind the verdict.
+- **Plain-English findings** — where the problem is, what is wrong, what could happen, and a
+  ready-to-paste fix prompt.
+- **Honest coverage** — a missing, skipped, or timed-out scanner is named, along with the
+  built-in rules that still cover part of the gap. An incomplete scan is never presented as
+  clean.
+- **Stable identity** — every finding has a canonical rule ID and a content fingerprint that
+  survives line shifts and reformatting.
+- **No leaked secrets** — credentials are masked consistently everywhere, including scanner
+  quotes and AI payloads.
+- **Verification** — `vibecheck verify` classifies every baseline finding as `FIXED`,
+  `STILL_OPEN`, `NEW`, or `CHEATED` and flags suppressions, swallowed exceptions, test
+  sabotage, and moved secrets.
+
+## Commands
+
+### `vibecheck scan PATH`
+
+Scans a project and prints a terminal summary.
+
+```text
+vibecheck scan PATH
+  --offline                         flag, default false; guarantees zero outbound requests
+  --fail-on [fix_now|fix_soon|minor|none]
+                                    exit 1 when a finding meets this threshold
+  --json PATH                       write scan JSON; "-" is stdout
+  --sarif PATH                      write SARIF 2.1.0; "-" is stdout
+  --prompt-bundle [PATH]            write a prompt bundle (default ./vibecheck-prompt.md)
+  --out PATH                        write the interactive single-file HTML report
+  --config PATH                     explicit TOML configuration file
+  --include PATTERN                 repeatable; replaces the configured include list
+  --exclude PATTERN                 repeatable; appends exclusions
+  --lens NAME[,NAME...]             repeatable; run production lenses (default: none)
+  --no-cache                        disable the content-hash cache
+  --workers INTEGER                 worker count; 0 uses the configured value
+  --runner-timeout FLOAT            per-runner timeout in seconds; 0 uses the configured value
+  --ai                              enable the optional AI review layer
+  --ai-dry-run                      show what AI review would send without a network call
+  --ai-max-files INTEGER            maximum files considered by AI review
+```
+
+### `vibecheck map PATH`
+
+Builds the deterministic `RepoGraph` 2.1 and renders it as JSON, Mermaid, or a
+self-contained interactive HTML explorer. Read-only and offline by default; writes
+nothing without an explicit output flag.
+
+```text
+vibecheck map PATH
+  --out PATH                        write the interactive single-file HTML map
+  --html                            write the HTML map to a temp path outside the target
+  --open                            open the map in a browser (TTY only; implies --html)
+  --json PATH                       write RepoGraph 2.1 JSON; "-" is stdout
+  --mermaid PATH                    write a Mermaid flowchart; "-" is stdout
+  --detail auto|clustered|full      HTML detail level (default: auto; 40-node threshold)
+  --lens NAME[,NAME...]             repeatable; default: all
+  --offline                         guarantee zero outbound requests
+  --config PATH                     explicit TOML configuration file
+  --no-cache                        disable the content-hash cache
+```
+
+See [docs/map.md](docs/map.md) for the full map, Mermaid, lens, and HTML contract.
+
+### `vibecheck brief PATH`
+
+Builds a deterministic study brief from the `RepoGraph`, scan findings, and production
+lenses: an elevator pitch, request flows, guided reading tour, grounded interview
+questions, production posture, and an optional Mermaid sketch. Offline by default in
+practice and strictly read-only; nothing is written without an explicit output option.
+
+```text
+vibecheck brief PATH
+  --mode overview|interview|review  question focus (default: overview)
+  --out PATH                        write the 4-tab HTML study deck
+  --html                            write HTML to a temp path outside the target
+  --open                            open HTML in a browser (TTY only; implies --html)
+  --markdown PATH                   write the portable Markdown guide; "-" is stdout
+  --json PATH                       write BriefReport 2.2 JSON; "-" is stdout
+  --lens NAME[,NAME...]             repeatable; default: all
+  --max-questions N                 integer 1..30 (default: 12)
+  --ai                              opt-in grounded AI coaching
+  --ai-dry-run                      show the AI packet without a network call
+  --ai-max-files N                  integer 1..30 (default: 8)
+  --interactive                     TTY-only interview drill
+  --offline                         guarantee zero outbound requests
+  --config PATH                     explicit TOML configuration file
+  --no-cache                        disable the content-hash cache
+```
+
+The HTML deck has four tabs: overview and flow cards, a reading-tour checklist with
+`localStorage` progress, filterable flashcards with reveal/self-rating, and a production
+scorecard with honest gaps and a copyable fix prompt. See [docs/brief.md](docs/brief.md)
+for the full contract, exit codes, AI/offline split, and MCP tool details.
+
+### `vibecheck verify PATH`
+
+Compares the current tree with a baseline and checks that a fix is real.
+
+```text
+vibecheck verify PATH
+  (--against PATH | --git-base REF) exactly one is required
+  --offline                         zero outbound requests
+  --fail-on [fix_now|fix_soon|minor|none]
+  --json PATH                       write verify JSON; "-" is stdout
+  --out PATH                        write the interactive verify report as HTML
+  --config PATH                     explicit TOML configuration file
+  --include PATTERN                 repeatable
+  --exclude PATTERN                 repeatable
+  --no-cache                        disable the content-hash cache
+  --workers INTEGER                 worker count
+  --runner-timeout FLOAT            per-runner timeout
+```
+
+Cheating still exits 1 even with `--fail-on none`: hiding a finding is not fixing it.
+
+### `vibecheck doctor`
+
+Reports which external scanners are installed, their bounded version string, the exact
+install command for your operating system, the built-in rules that cover each gap, and the
+configured resource limits. Doctor never scans your project and never uses the network.
 
 ```bash
-pip install -e ".[dev]"
+vibecheck doctor          # compact on terminals narrower than 60 columns
+vibecheck doctor --compact  # short inventory for phones or logs
+vibecheck doctor --full     # versions, install commands, fallback rule IDs and limits
+vibecheck doctor --json   # machine-readable doctor payload
 ```
 
-The scanners are separate programs, so install the ones you want. VibeCheck works with whichever
-are there and says plainly which ones were missing:
+The fallback count includes each distinct built-in rule listed for a missing tool
+once, even when multiple tools share it. The full view also shows the total size
+of the built-in catalog. Redirected text defaults to the full view.
+
+### `vibecheck rules list` and `vibecheck rules explain RULE_ID`
+
+Lists the canonical rule catalogue, filtered by `--category` (`secrets`, `auth`,
+`supply_chain`, `baas`, `quality`) or `--source` (`builtin`, `external`, `ai`), and explains
+one rule in plain English. Both accept `--json`.
+
+### `vibecheck mcp`
+
+Runs the stdio MCP server (newline-delimited JSON-RPC 2.0). stdout is reserved for protocol
+frames; diagnostics go to stderr. See [MCP server](#mcp-server) below.
+
+## Built-in coverage vs external scanners
+
+External scanners add depth, but no safety check depends on a binary being installed.
+
+| Layer | What runs | Needs a binary? | Offline? |
+|---|---|---|---|
+| Built-in checks | Secrets, placeholders, swallowed errors, undeclared imports, orphan routes, env hygiene, debug/CORS, auth/session, BaaS rules, deploy/Dockerfile rules, injection sinks | No | Yes |
+| External scanners | Ruff, Bandit, pip-audit, Semgrep, Gitleaks, ESLint, npm audit | Yes | Local scanners yes; pip-audit and npm audit no |
+
+`vibecheck doctor` maps every missing binary to concrete built-in rule IDs, so a missing tool
+never becomes invisible. `--offline` guarantees zero outbound requests: npm audit,
+pip-audit's advisory lookup, and the package-existence lookup are skipped and reported as
+skipped, never silently passed.
+
+## Architecture map and production lenses
+
+`vibecheck map . --out map.html` writes one self-contained interactive SVG swimlane
+explorer of your architecture: Client/UI → API & Routes → Logic & Services →
+Data/Env/External, plus an Infra strip. It includes risk heatmaps, flow tracing, reading
+order, scorecards, search, layer/risk filters, and a node inspector with copyable fix
+prompts. Large repositories switch to a clustered view automatically (`--detail auto`
+uses full file detail for 40 nodes or fewer) so a 1,162-file repo stays readable.
+
+`--lens reliability|boundaries|architecture|ops|all` adds four Production Engineering
+Lenses with 12 canonical rules and per-lens scorecards (`pass`, `warn`, `needs_work`).
+`vibecheck scan --lens` opts in to the same findings; scanning without `--lens` stays
+zero-noise. `--mermaid PATH` exports a sanitized, capped `flowchart LR` for docs and
+pull requests.
+
+## Interactive HTML report
+
+`--out report.html` writes one self-contained file: inline CSS and vanilla JavaScript, no
+CDN, no fonts, no network requests, and a strict Content-Security-Policy meta tag.
+
+- Deploy readiness banner with concrete reasons.
+- Filter pills for severity, confidence, and category, plus free-text search.
+- **Priority view** and **Grouped by file** views.
+- **Copy All Fix-Now Prompt** and a per-card **Copy fix prompt** button.
+- Dark/light theme toggle built on CSS variables.
+- Anti-cheat/diff scorecard and evidence when rendering a verify report.
+- Every filename, snippet, and scanner message is HTML-escaped; hostile `<script>` content
+  in a scanned repository stays inert data.
+
+### Sample preview
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ DO NOT DEPLOY — CRITICAL LEAKS                               │
+│ 1 fix-now issue, including 1 leaked secret                   │
+│ 1 scanner did not run: pip-audit (not installed)             │
+└──────────────────────────────────────────────────────────────┘
+  Fix now 1     Fix soon 0     Minor 0
+
+  [Fix now] [Fix soon] [Minor]   [Secrets] [Auth] [Supply Chain] [BaaS] [Quality]
+  Search findings ................................  [Priority view] [Grouped by file]
+  [Copy All Fix-Now Prompt]
+
+  #1  FIX NOW · HIGH CONFIDENCE · SECRETS          config.py:3
+      Hardcoded secret
+      Found in the file: API_KEY = "AKIA************B3VC"
+      What could happen: Anyone who can read the repository can use the key.
+      [Copy fix prompt]
+```
+
+Generate a real one from the bundled samples:
 
 ```bash
-pip install ruff bandit pip-audit semgrep
+vibecheck scan samples/leaky_app --offline --out leaky-report.html
 ```
 
-- **gitleaks**: download the build for your system from the
-  [gitleaks releases page](https://github.com/gitleaks/gitleaks/releases) and put the binary
-  somewhere on your `PATH` (`brew install gitleaks` on macOS).
-- **ESLint and npm audit**: install [Node.js LTS](https://nodejs.org). ESLint itself comes from
-  `npm install -g eslint`.
-
-Check what is available:
+## Verify and anti-cheat
 
 ```bash
-vibecheck doctor
+vibecheck scan . --offline --json baseline.json
+# ... change some code ...
+vibecheck verify . --against baseline.json --offline --out verify-report.html
+vibecheck verify . --git-base origin/main --offline
 ```
 
-## Use it
+`verify` matches baseline and current findings by fingerprint first, then by canonical rule
+plus path and overlapping lines. Anti-cheat detectors look at the changed diff for:
+
+- added suppression markers (`# nosec`, `/* eslint-disable */`, `# type: ignore`, and
+  friends),
+- swallowed exceptions,
+- tests weakened or deleted,
+- secrets moved to another file instead of removed.
+
+Verification is read-only: it never runs `git checkout`, never edits the index, and never
+changes working-tree state.
+
+## Machine-readable outputs
+
+- `--json PATH` writes the canonical `schema_version: "2.0"` scan report. Every declared
+  field is emitted in declaration order; enums serialize to their string values.
+- `--sarif PATH` writes SARIF 2.1.0 with stable rule descriptors, relative artifact
+  locations, and no source snippets.
+- `--prompt-bundle PATH` writes a dependency-ordered Markdown remediation bundle.
+- `--out PATH` writes the interactive HTML report.
+- `vibecheck map --json PATH` writes the `schema_version: "2.1"` `RepoGraph`; the same
+  command writes Mermaid with `--mermaid PATH` and an interactive architecture map with
+  `--out PATH`.
+- `vibecheck brief --json PATH` writes the canonical `schema_version: "2.2"` `BriefReport`;
+  `--markdown PATH` writes a portable study guide and `--out` / `--html` write the 4-tab
+  interactive study deck.
+
+At most one output may target stdout with `-`. Output files are written atomically and never
+created without an explicit option.
+
+## MCP server
+
+`vibecheck mcp` exposes the scanner, architecture graph, and study brief to any
+MCP-compatible client over stdio. Tools: `vibecheck_scan`, `vibecheck_verify`,
+`vibecheck_explain_rule`, `vibecheck_check_packages`, `vibecheck_deploy_readiness`,
+`vibecheck_map`, `vibecheck_trace_flow`, and `vibecheck_brief` (redacted `BriefReport` 2.2,
+bounded to 32,000 characters).
+
+```json
+{
+  "mcpServers": {
+    "vibecheck": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/MaxwithU19/vibecheck", "vibecheck", "mcp"]
+    }
+  }
+}
+```
+
+## GitHub Action
+
+```yaml
+name: VibeCheck
+
+on: [pull_request]
+
+jobs:
+  vibecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: your-org/vibecheck@v2
+        with:
+          path: .
+          offline: "true"
+          fail-on: fix_now
+          sarif: vibecheck.sarif
+          report: vibecheck-report.html
+```
+
+The action propagates the scan exit code and uploads the SARIF and HTML artifacts. See
+`docs/ci.md` for the full example workflow.
+
+## Optional AI review
+
+AI review is off by default and never runs without opt-in. Enable it with `--ai` (or inspect
+exactly what would be sent with `--ai-dry-run`). Network calls require all three environment
+variables:
 
 ```bash
-vibecheck scan path/to/your/project
+export VIBECHECK_AI_BASE_URL="https://your-endpoint.example/v1"
+export VIBECHECK_AI_API_KEY="..."
+export VIBECHECK_AI_MODEL="your-model-name"
+vibecheck scan . --ai --ai-max-files 20 --out report.html
 ```
 
-That prints a summary in the terminal and writes `vibecheck-report.html` in the folder you ran the
-command from. Open it by double-clicking: the report is one self-contained file with no network
-calls. Each finding has a **Copy fix prompt** button that puts an instruction on your clipboard to
-paste into your AI.
+Prompts are built from redacted findings and capped file excerpts; target content is labelled
+as untrusted data. AI findings can never suppress or downgrade a deterministic finding and
+are capped at `fix_soon` severity and `low` confidence. `--ai --offline` is a usage error;
+`--ai-dry-run` works offline because it opens no socket.
+
+## Architecture
+
+```text
+                    scanned project (read-only, never executed)
+                                    │
+                                    ▼
+   snapshot ──► ignore rules ──► file index ──► detect profile
+                                    │
+              ┌─────────────────────┴──────────────────────┐
+              ▼                                            ▼
+     built-in checks (15)                     external runners (7)
+     in-process, no binaries                  bounded subprocesses
+              │                                            │
+              └─────────────────────┬──────────────────────┘
+                                    ▼
+          canonicalize ──► fingerprint merge ──► redact ──► readiness
+                                    │
+        ┌──────────────┬────────────┼──────────────┬──────────────┐
+        ▼              ▼            ▼              ▼              ▼
+   HTML report   JSON report   SARIF 2.1.0   prompt bundle    MCP / AI
+```
+
+The immutable `ScanReport` / `VerifyReport` models are the only seam between analysis and
+presentation: every renderer and exporter is a projection of the same already-redacted
+model. Read the full design in [docs/architecture.md](docs/architecture.md).
+
+## Sample projects
+
+VibeCheck ships six sample projects used by the test suite:
+
+- `samples/insecure_app` — Python code problems: SQL injection, hardcoded password,
+  swallowed errors, and more.
+- `samples/leaky_app` — leaked credentials (fake AWS keys) and risky JavaScript.
+- `samples/insecure_js` — JavaScript mistakes: `eval`, loose equality, an empty `catch`,
+  unused variables, a duplicate key, and unreachable code.
+- `samples/vulnerable_js` — an out-of-date npm dependency (`lodash` 4.17.15).
+- `samples/messy_app` — every built-in check firing at once.
+- `samples/clean_react_vite_ts` — a clean React + Vite + TypeScript + service-worker
+  project that must produce zero findings (proves TypeScript and browser globals parse
+  cleanly).
+
+## Installation
 
 ```bash
-vibecheck scan myapp --out ~/Desktop/report.html    # write the report somewhere else
-vibecheck scan myapp --json                         # also write findings.json
-vibecheck scan myapp --offline                      # skip the one check that needs the network
-vibecheck scan myapp --no-ai                        # keep the built-in explanations
-vibecheck scan myapp --ai-model llama3.2            # which Ollama model rewrites explanations
-vibecheck scan myapp --ollama-url http://127.0.0.1:11434
+uvx --from git+https://github.com/MaxwithU19/vibecheck vibecheck scan .    # one-off run
+pipx install git+https://github.com/MaxwithU19/vibecheck                  # permanent CLI install
+pipx install "git+https://github.com/MaxwithU19/vibecheck#egg=vibecheck[dev]"  # with pytest + ruff
 ```
 
-The report is never written inside the folder being scanned, and the scan never writes to the
-project at all.
+*(A PyPI package name is not yet published — the bare `vibecheck` name on PyPI belongs to
+an unrelated project, so install from GitHub until the official name is announced.)*
 
-### Optional plain-language explanations
+Core runtime dependencies are only `click==8.1.8` and `rich==13.9.4`. Optional extras:
+`[dev]` (pytest + ruff); the `[ai]` and `[mcp]` extras are intent markers because those
+layers use the standard library, plus the JSON schemas and prompt bundles.
 
-Every finding already carries a written explanation, so the tool works with no AI at all. If
-[Ollama](https://ollama.com) is running on the same machine, VibeCheck asks the local model to
-rewrite each explanation more simply:
+## Compatibility with VibeCheck 1.x
 
-```bash
-ollama pull llama3.2
-vibecheck scan myapp
-```
-
-The model may only rewrite words. It cannot add a finding, remove one, change a severity, or change
-the order: those come from the scanners and checks alone, and the report says which findings were
-rewritten and by which model. If no local model is running the scan carries on with the built-in
-explanations, and the checks table says so instead of pretending the AI ran.
-
-## What it checks
-
-Seven external scanners do the work, each driven through one shared subprocess helper in
-`runners/base.py`:
-
-Python:
-
-- Ruff covers errors and code quality.
-- Bandit covers security problems.
-- pip-audit reports known vulnerabilities in the packages a `requirements.txt` declares. It runs
-  with `--disable-pip`, so it never builds an environment or installs the project's dependencies;
-  it only compares the declared versions against the advisory database.
-
-JavaScript and TypeScript:
-
-- ESLint runs the configuration bundled in `src/vibecheck/rules/eslint.config.mjs`. Only core
-  rules are used, so a scan needs no plugins, no install step and no network.
-- npm audit reports known vulnerabilities in a project's npm packages. It runs only when a
-  `package-lock.json` already exists, because it must not install anything to create one.
-
-Both:
-
-- Gitleaks finds hardcoded secrets.
-- Semgrep runs the rules bundled in `src/vibecheck/rules/semgrep.yml`, so a scan never contacts the
-  Semgrep registry. The rules cover the mistakes AI-written code tends to make: `eval`, `exec`,
-  shell commands built from strings, TLS checking turned off, Django `mark_safe`, debug mode left
-  on, `innerHTML`, and CORS open to every origin.
-
-### Nine checks of our own
-
-Scanners do not look for the mistakes that are specific to code written by asking an AI for it, so
-`src/vibecheck/checks/` has nine rules of our own. Each one has a test that should trigger it and a
-test that should not.
-
-1. **undeclared-imports** finds a package the code imports but the project never declares.
-2. **nonexistent-packages** finds a declared package that does not exist on PyPI or npm, which is
-   usually a name an AI invented. Only the package names are sent, never any code, and `--offline`
-   skips this check entirely.
-3. **placeholders** finds `TODO` markers and functions whose whole body is `pass` or
-   `NotImplementedError`.
-4. **swallowed-errors** finds an `except` or `catch` block that catches an error and does nothing.
-5. **hardcoded-secrets** finds a password, key or token written into the code as a literal.
-6. **orphan-api-routes** finds a frontend call to an API route the backend never defines. It says
-   "Possible" because the route may be defined somewhere the check cannot see.
-7. **env-missing-from-example** finds an environment variable the code reads but `.env.example`
-   does not list.
-8. **env-not-ignored** finds a real `.env` file that `.gitignore` does not exclude.
-9. **debug-and-cors** finds a debug switch left on, or CORS open to every origin.
-
-When several tools report the same problem at the same line, `merge.py` keeps the most useful one,
-so one problem gets one card.
-
-### Secrets are never printed in full
-
-Gitleaks reports where a secret is and which rule matched. The value itself is shown as a short
-recognisable fragment, such as `AKIA************B3VC`, and the raw value is never written to the
-report. Bandit quotes the offending value back in its own messages, so those messages are masked
-the same way before they reach the report, and before any text is sent to a local model.
-
-If a runner's binary is not installed it reports status `missing` instead of raising. If a check
-does not apply to the project, or cannot run safely, the report says so and names the check instead
-of claiming a clean result.
-
-## What it cannot tell you
-
-- **It cannot prove the project is safe.** It only reports what these scanners and checks can see.
-- **It cannot tell you whether the app does what you wanted.** A program can be tidy, quiet and
-  completely wrong.
-- **It does not run anything.** Bugs that only appear when the app is running, such as a logic
-  error that shows the wrong total, are outside what a static scan can find.
-- **It looks at the code you have now**, not at what is already in your git history. A key that was
-  committed and then deleted is still in the history, and this scan will not see it.
-- **A quiet report is not a clean bill of health.** If a scanner is not installed, or a check was
-  skipped, the report says which ones did not run, because a check that did not run found nothing
-  for the wrong reason.
-
-## Privacy: what leaves the computer
-
-- No telemetry, no accounts, no analytics. VibeCheck itself sends nothing anywhere.
-- The report is written on your computer and stays there.
-- **Package names only**: the nonexistent-package check asks PyPI and npm whether a name exists.
-  It sends the name and nothing else, never code. `--offline` skips it.
-- **Vulnerability lookups**: pip-audit and npm audit query their advisory databases with the
-  package names and versions from your manifest files, the same way they do when you run them
-  yourself.
-- **The local model is local**: if Ollama is running, the only text sent to it is a finding's own
-  title, explanation and impact, with secrets masked. The scanned code, the file contents and the
-  file paths are never sent, and nothing goes to a hosted AI service.
-- Nothing else in a scan touches the network.
-
-## How it did on the samples
-
-Five deliberately broken sample projects and one clean one are in `samples/`, and the test suite
-uses all of them. These are the real counts from a scan on 28 December 2026, with all seven
-scanners installed:
-
-| Sample | What is planted in it | Findings |
-| --- | --- | --- |
-| `samples/insecure_app` | a fake password, a SQL query built from user input, a bare `except` | 4 |
-| `samples/leaky_app` | a fake AWS key, an open CORS policy, debug mode on | 7 |
-| `samples/insecure_js` | `eval`, `==`, an empty `catch`, a duplicate key, dead code | 8 |
-| `samples/vulnerable_js` | an out-of-date npm package with known advisories | 5 |
-| `samples/messy_app` | all nine of our own checks, at once | 15 |
-| `samples/clean_app` | nothing: it is there to catch false alarms | 0 |
-
-All six faults the build guide asks to plant are caught: the fake API key, the SQL query built by
-joining user input, the undeclared import, the empty error handler, the button calling an API route
-that does not exist, and the leftover `TODO`. The clean sample produces no findings at all.
-
-The counts that come from vulnerability databases move as advisories are published, so
-`vulnerable_js` and the pip-audit findings can change without the code changing. Everything else in
-that table is stable.
-
-## How to add a new check
-
-A check is a class with a `name` and a `run(root)` that returns a list of `Finding`s. Nothing is
-imported or executed: you read files and report what you see.
-
-**1. Create `src/vibecheck/checks/my_check.py`.** This one fires on every Python file, which is all
-a new check needs to start from:
-
-```python
-"""Check 10: something the scanners do not look for."""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-from vibecheck.checks.base import fix_prompt_for, iter_files, make_finding
-from vibecheck.models import Confidence, Finding, Severity
-
-
-class MyCheck:
-    """One sentence on what this catches."""
-
-    name = "my-check"
-
-    def run(self, root: str | Path) -> list[Finding]:
-        findings = []
-        for source in iter_files(root, [".py"]):
-            findings.append(
-                make_finding(
-                    check=self.name,
-                    rule="my-check",
-                    title="What is wrong, in plain words",
-                    severity=Severity.MEDIUM,
-                    confidence=Confidence.HIGH,
-                    file=source.relative,
-                    line=1,
-                    explanation="Why it is wrong.",
-                    impact="What could happen because of it.",
-                    fix_prompt=fix_prompt_for(f"{source.relative}:1", "fix the thing."),
-                )
-            )
-        return findings
-```
-
-**2. Register it** in `src/vibecheck/checks/__init__.py`: add it to the tuple in `run_checks` and to
-`__all__`. A check that raises is reported as `failed` and the rest of the scan carries on, so one
-broken check cannot hide every other result.
-
-**3. Add two tests** to `tests/test_checks.py`: one project where it must fire, one where it must
-not. `samples/clean_app` exists so a new check can be checked for false alarms too.
-
-**4. Use the shared pieces**: `iter_files` walks a project without following it into `.venv` or
-`node_modules`, `parse_python` gives you a syntax tree or `None`, and `fix_prompt_for` writes the
-copy-paste prompt in the format the report expects.
-
-`vibecheck scan` prints the check's status next to every other check, so a check that did not run
-never looks like a check that passed.
+- **Severity model**: v1 severities (`critical`, `high`, `medium`, `low`, `info`) became
+  `fix_now`, `fix_soon`, and `minor`, with confidence and category as separate fields. Legacy
+  severity spellings are accepted when reading old baselines.
+- **JSON schema**: output is now `schema_version: "2.0"` with stable IDs and fingerprints. A
+  v1 top-level findings array is still accepted by `verify --against`.
+- **CLI**: the old no-op AI flag is removed; `--ai` is an explicit opt-in. `scan` no longer
+  writes `vibecheck-report.html` by default; pass `--out`.
+- **HTML report**: rebuilt as a self-contained interactive page with readiness, filters,
+  grouping, and copy actions.
+- **Merge**: findings are deduplicated by canonical rule ID and content fingerprint instead
+  of line numbers, so IDs survive line shifts and reformatting.
 
 ## Development
 
 ```bash
-python -m pytest tests -q     # the whole suite
-python -m ruff check src tests
+pip install -e ".[dev]"
+python -m pytest tests -q
+ruff check src tests
 ```
 
-The suite needs `bandit` and `ruff`, which `pip install -e ".[dev]"` installs. Tests that need a
-scanner binary which is not installed check the parser or the missing-binary path instead of
-failing.
+Requires Python 3.11 or newer. Node.js is only needed to run the JavaScript scanners and
+their tests.
 
-GitHub Actions runs the tests on Windows and Linux, lints, and builds a report from the broken
-sample on every push and pull request (`.github/workflows/ci.yml`).
+## License
 
-```
-src/vibecheck/
-  cli.py            command handling
-  detect.py         languages, frameworks and manifest files
-  models.py         the Finding data model
-  runners/          one module per external scanner
-  checks/           our own nine rules
-  merge.py          de-duplicate what several tools report
-  masking.py        keep secrets out of the report and out of prompts
-  explain.py        the optional local model pass
-  report/           terminal, HTML and JSON output
-  rules/            the bundled ESLint and Semgrep configurations
-tests/
-samples/            five broken projects and one clean one
-```
-
-Requires Python 3.11 or newer, and Node.js if you want the JavaScript checks.
+MIT — see [LICENSE](LICENSE).

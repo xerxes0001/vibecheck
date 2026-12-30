@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vibecheck.checks import run_checks
+from vibecheck.checks import iter_checks, run_checks
 from vibecheck.checks.debug_and_cors import DebugAndCorsCheck
 from vibecheck.checks.env_files import EnvMissingFromExampleCheck, EnvNotIgnoredCheck
 from vibecheck.checks.hardcoded_secrets import HardcodedSecretsCheck
@@ -13,9 +13,9 @@ from vibecheck.checks.orphan_api_routes import OrphanApiRoutesCheck
 from vibecheck.checks.placeholders import PlaceholdersCheck
 from vibecheck.checks.swallowed_errors import SwallowedErrorsCheck
 from vibecheck.checks.undeclared_imports import UndeclaredImportsCheck
+from vibecheck.models import ScannerState
 
 SAMPLE = Path(__file__).resolve().parents[1] / "samples" / "messy_app"
-CLEAN = Path(__file__).resolve().parents[1] / "samples" / "clean_app"
 
 
 def write(tmp_path, name, text):
@@ -210,22 +210,16 @@ def test_every_check_fires_on_the_messy_sample():
     assert "env-not-ignored" in rules
     assert "debug-enabled" in rules
     assert "cors-open" in rules
-    ran = [name for name, status, _ in statuses if status == "ran"]
-    assert len(ran) == 8  # everything except the offline-skipped package lookup
+    ran = {status.name for status in statuses if status.status is ScannerState.RAN}
+    assert {check.name for check in iter_checks()} <= ran
 
 
-def test_offline_skips_the_package_lookup():
-    _, statuses = run_checks(SAMPLE, offline=True)
+def test_offline_typosquat_runs_without_network():
+    findings, statuses = run_checks(SAMPLE, offline=True)
 
-    by_name = {name: status for name, status, _ in statuses}
-    assert by_name["nonexistent-packages"] == "skipped"
-
-
-# No false alarms
-
-
-def test_the_clean_sample_produces_no_findings():
-    findings, statuses = run_checks(CLEAN, offline=True)
-
-    assert findings == []
-    assert any(status == "ran" for _, status, _ in statuses)
+    by_name = {status.name: status.status for status in statuses}
+    assert by_name["nonexistent-packages"] is ScannerState.RAN
+    assert any(
+        finding.canonical_rule_id == "vibecheck.supply-chain.typosquat"
+        for finding in findings
+    )

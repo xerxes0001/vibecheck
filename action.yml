@@ -1,0 +1,87 @@
+name: VibeCheck
+description: Run VibeCheck security checks and upload SARIF and HTML reports from outside the target tree.
+author: VibeCheck
+inputs:
+  path:
+    description: Local project file or directory to scan.
+    required: false
+    default: "."
+  offline:
+    description: Disable outbound network lookups.
+    required: false
+    default: "true"
+  fail-on:
+    description: Lowest severity that fails the scan (fix_now, fix_soon, minor, or none).
+    required: false
+    default: "fix_now"
+  sarif:
+    description: Outside-repo SARIF output path. Defaults to a file under RUNNER_TEMP.
+    required: false
+    default: ""
+  report:
+    description: Outside-repo HTML report path. Defaults to a file under RUNNER_TEMP.
+    required: false
+    default: ""
+outputs:
+  exit-code:
+    description: VibeCheck deterministic exit code (0 pass, 1 threshold or anti-cheat, 2 operational error).
+    value: ${{ steps.scan.outputs.exit-code }}
+  sarif:
+    description: Path of the generated SARIF file.
+    value: ${{ steps.scan.outputs.sarif }}
+  report:
+    description: Path of the generated HTML report.
+    value: ${{ steps.scan.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: Install VibeCheck
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python3 -m pip install --disable-pip-version-check "$ACTION_PATH"
+    - name: Run VibeCheck scan
+      id: scan
+      shell: bash
+      env:
+        VIBECHECK_PATH: ${{ inputs.path }}
+        VIBECHECK_OFFLINE: ${{ inputs.offline }}
+        VIBECHECK_FAIL_ON: ${{ inputs.fail-on }}
+        VIBECHECK_SARIF: ${{ inputs.sarif }}
+        VIBECHECK_REPORT: ${{ inputs.report }}
+      run: |
+        sarif="${VIBECHECK_SARIF:-${RUNNER_TEMP}/vibecheck.sarif}"
+        report="${VIBECHECK_REPORT:-${RUNNER_TEMP}/vibecheck-report.html}"
+        args=(scan "$VIBECHECK_PATH" --fail-on "$VIBECHECK_FAIL_ON" --sarif "$sarif" --out "$report")
+        if [ "$VIBECHECK_OFFLINE" = "true" ]; then
+          args+=(--offline)
+        fi
+        set +e
+        vibecheck "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "sarif=$sarif" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        exit 0
+    - name: Upload SARIF artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: vibecheck-sarif
+        path: ${{ steps.scan.outputs.sarif }}
+        if-no-files-found: warn
+    - name: Upload HTML report artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: vibecheck-html-report
+        path: ${{ steps.scan.outputs.report }}
+        if-no-files-found: warn
+    - name: Propagate VibeCheck exit code
+      if: always()
+      shell: bash
+      env:
+        VIBECHECK_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "${VIBECHECK_EXIT_CODE:-2}"

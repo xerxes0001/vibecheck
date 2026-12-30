@@ -1,0 +1,9 @@
+# comments and blank lines are ignored
+
+*.log
+!keep.log
+/root-only.txt
+docs/
+**/hidden/*.txt
+file?.txt
+[a-c].txt

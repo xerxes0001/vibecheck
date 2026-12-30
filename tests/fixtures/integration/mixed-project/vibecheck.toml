@@ -1,0 +1,5 @@
+schema_version = 1
+
+[rules."vibecheck.deploy.chmod-777"]
+enabled = true
+severity = "minor"

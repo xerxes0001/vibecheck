@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>VibeCheck report</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f8;
+  --panel: #ffffff;
+  --panel-alt: #f8fafc;
+  --text: #111827;
+  --muted: #556170;
+  --border: #d9e0e8;
+  --accent: #2154d6;
+  --accent-soft: #e8efff;
+  --code-bg: #eef1f6;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-border: #f3c0ba;
+  --caution: #9a5b06;
+  --caution-bg: #fff5e0;
+  --caution-border: #efd096;
+  --ok: #067647;
+  --ok-bg: #ecfdf3;
+  --ok-border: #a9edc4;
+  --info-bg: #eef4ff;
+  --info-border: #c6d8ff;
+  --vc-bg: var(--bg);
+  --vc-panel: var(--panel);
+  --vc-panel-alt: var(--panel-alt);
+  --vc-text: var(--text);
+  --vc-muted: var(--muted);
+  --vc-border: var(--border);
+  --vc-accent: var(--accent);
+  --vc-accent-soft: var(--accent-soft);
+  --vc-ok: var(--ok);
+  --vc-ok-bg: var(--ok-bg);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1015;
+  --panel: #151c25;
+  --panel-alt: #1a232e;
+  --text: #e8eef6;
+  --muted: #9aa8b9;
+  --border: #2a3644;
+  --accent: #7fa6ff;
+  --accent-soft: #1b2a44;
+  --code-bg: #0f161e;
+  --danger: #ff9188;
+  --danger-bg: #3b1d1a;
+  --danger-border: #6d2e28;
+  --caution: #ffc46b;
+  --caution-bg: #382b15;
+  --caution-border: #6d5226;
+  --ok: #6ee7a8;
+  --ok-bg: #11271c;
+  --ok-border: #245c3d;
+  --info-bg: #16233a;
+  --info-border: #2f4a78;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1015;
+    --panel: #151c25;
+    --panel-alt: #1a232e;
+    --text: #e8eef6;
+    --muted: #9aa8b9;
+    --border: #2a3644;
+    --accent: #7fa6ff;
+    --accent-soft: #1b2a44;
+    --code-bg: #0f161e;
+    --danger: #ff9188;
+    --danger-bg: #3b1d1a;
+    --danger-border: #6d2e28;
+    --caution: #ffc46b;
+    --caution-bg: #382b15;
+    --caution-border: #6d5226;
+    --ok: #6ee7a8;
+    --ok-bg: #11271c;
+    --ok-border: #245c3d;
+    --info-bg: #16233a;
+    --info-border: #2f4a78;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--panel);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  z-index: 10;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .skip-link, .copy-btn, [data-theme-toggle] { display: none !important; }
+}
+
+:root {
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 3px rgba(15, 23, 42, .08);
+  --radius: 12px;
+}
+html[data-theme="dark"] { --shadow: none; }
+body { padding: 28px 18px 64px; }
+.wrap { max-width: 960px; margin: 0 auto; }
+.hero { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+        flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+h3 { font-size: 17px; line-height: 1.3; margin: 8px 0 4px; }
+p { margin: 0 0 10px; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 18px 20px; margin: 0 0 16px; box-shadow: var(--shadow); }
+.banner { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+          margin: 0 0 16px; }
+.banner--ready { background: var(--ok-bg); border-color: var(--ok-border); }
+.banner--caution { background: var(--caution-bg); border-color: var(--caution-border); }
+.banner--danger { background: var(--danger-bg); border-color: var(--danger-border); }
+.banner-label { font-size: 21px; font-weight: 800; letter-spacing: .01em; margin: 0 0 6px; }
+.banner--ready .banner-label { color: var(--ok); }
+.banner--caution .banner-label { color: var(--caution); }
+.banner--danger .banner-label { color: var(--danger); }
+.banner-reasons { margin: 6px 0 0; padding-left: 20px; }
+.banner-note { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+         gap: 12px; margin: 0 0 16px; }
+.tile { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+        background: var(--panel); box-shadow: var(--shadow); }
+.tile .n { font-size: 30px; font-weight: 800; line-height: 1; }
+.tile .k { font-size: 14px; font-weight: 700; margin-top: 6px; }
+.tile .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.tile--fix_now, .tile--cheated { border-color: var(--danger-border); background: var(--danger-bg); }
+.tile--fix_soon, .tile--still_open { border-color: var(--caution-border); background: var(--caution-bg); }
+.tile--minor, .tile--new { border-color: var(--info-border); background: var(--info-bg); }
+.tile--fixed { border-color: var(--ok-border); background: var(--ok-bg); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border);
+         vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.incomplete-note { margin: 12px 0 0; color: var(--danger); font-size: 14px; }
+.incomplete-note ul { margin: 6px 0 0; padding-left: 20px; }
+.controls { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 16px 18px; margin: 0 0 18px; box-shadow: var(--shadow); }
+.control-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+               margin-bottom: 10px; }
+.control-row:last-child { margin-bottom: 0; }
+.search-label { font-size: 13px; font-weight: 700; }
+input[type="search"] { flex: 1 1 260px; min-width: 200px; font: inherit; font-size: 14px;
+                       padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+                       background: var(--panel-alt); color: var(--text); }
+.pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill-group-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+                    color: var(--muted); font-weight: 700; margin-right: 2px; }
+button { font-size: 14px; padding: 8px 13px; border-radius: 8px; cursor: pointer;
+         border: 1px solid var(--border); background: var(--panel-alt); color: var(--text); }
+button:hover { border-color: var(--accent); }
+.pill[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent);
+                             font-weight: 700; }
+.result-summary { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.group { margin: 0 0 18px; }
+.group-title { font-size: 17px; margin: 20px 0 10px; }
+.finding { border-left: 5px solid var(--border); }
+.finding--fix_now, .finding--CHEATED { border-left-color: var(--danger); }
+.finding--fix_soon, .finding--STILL_OPEN { border-left-color: var(--caution); }
+.finding--minor, .finding--NEW { border-left-color: var(--accent); }
+.finding--FIXED { border-left-color: var(--ok); }
+.finding-head { margin-bottom: 6px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em;
+         text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+         border: 1px solid var(--border); background: var(--panel-alt); }
+.badge--fix_now, .badge--CHEATED { color: var(--danger); border-color: var(--danger-border);
+                                   background: var(--danger-bg); }
+.badge--fix_soon, .badge--STILL_OPEN { color: var(--caution); border-color: var(--caution-border);
+                                      background: var(--caution-bg); }
+.badge--minor, .badge--NEW { color: var(--accent); border-color: var(--info-border);
+                             background: var(--info-bg); }
+.badge--FIXED { color: var(--ok); border-color: var(--ok-border); background: var(--ok-bg); }
+.where { color: var(--muted); font-size: 13px; }
+.finding-id { color: var(--muted); font-size: 11px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+         margin: 14px 0 4px; font-weight: 800; }
+.code, .hidden-fix { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                     font-size: 13px; background: var(--code-bg); padding: 10px 12px;
+                     border-radius: 8px; overflow-x: auto; white-space: pre-wrap;
+                     word-break: break-word; margin: 0; }
+.hidden-fix { display: none; }
+.actions { margin-top: 14px; }
+.copy-btn { font-weight: 600; }
+.evidence ul, .glossary ul { margin: 0; padding-left: 20px; }
+.evidence li { margin-bottom: 8px; }
+.empty { text-align: left; }
+footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+           overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) {
+  body { padding: 18px 12px 48px; }
+  .card, .controls, .banner { padding: 14px; }
+  .hero { flex-direction: column; }
+}
+@media print {
+  .card, .controls, .tile, .banner { box-shadow: none; }
+  #theme-toggle, #copy-all, .copy-btn, .controls { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#findings">Skip to findings</a><div class="wrap">
+<header class="hero"><div><h1>VibeCheck report</h1><p class="sub">Scanned <span class="mono">samples/messy_app</span> · 2026-12-28T15:07:58Z · Languages: python · Frameworks: flask · 5 files</p></div><button type="button" id="theme-toggle" data-theme-toggle aria-pressed="false">Dark mode</button></header>
+<section class="banner banner--danger" data-state="DO NOT DEPLOY — CRITICAL LEAKS" role="status" aria-live="polite">
+<p class="banner-label">DO NOT DEPLOY — CRITICAL LEAKS</p>
+<ul class="banner-reasons">
+<li>3 fix-now issue(s), including 2 leaked secret(s)</li>
+</ul>
+<p class="banner-note">This scan is incomplete: one or more requested scanners did not run, so this report cannot say what they would have found.</p>
+</section>
+<section class="tiles" aria-label="Finding summary">
+<div class="tile tile--fix_now"><div class="n">3</div><div class="k">Fix now</div><div class="d">Leaked keys, holes, or broken code</div></div>
+<div class="tile tile--fix_soon"><div class="n">13</div><div class="k">Fix soon</div><div class="d">Likely crashes and risky packages</div></div>
+<div class="tile tile--minor"><div class="n">1</div><div class="k">Minor</div><div class="d">Leftovers and tidiness</div></div>
+</section>
+<section class="card coverage" aria-label="Scanner coverage">
+<h2>Scanner coverage</h2>
+<div class="table-wrap"><table><thead><tr><th>Scanner</th><th>Status</th><th>Findings</th><th>Version</th><th>Note</th></tr></thead><tbody>
+<tr><td class="mono">auth-and-session-traps</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">baas-misconfig</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">bandit</td><td><span class="status status--ran">ran</span></td><td>3</td><td class="mono">1</td><td></td></tr>
+<tr><td class="mono">client-secret-exposure</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">debug-and-cors</td><td><span class="status status--ran">ran</span></td><td>2</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">deploy-config-risks</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">env-missing-from-example</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">env-not-ignored</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">eslint</td><td><span class="status status--ran">ran</span></td><td>2</td><td class="mono">1</td><td></td></tr>
+<tr><td class="mono">gitleaks</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">1</td><td></td></tr>
+<tr><td class="mono">hardcoded-secrets</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">nonexistent-packages</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">3</td><td></td></tr>
+<tr><td class="mono">npm-audit</td><td><span class="status status--skipped">skipped</span></td><td>0</td><td class="mono">1</td><td>offline mode</td></tr>
+<tr><td class="mono">orphan-api-routes</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">package-registry</td><td><span class="status status--skipped">skipped</span></td><td>1</td><td class="mono"></td><td>offline mode; local typosquat data only</td></tr>
+<tr><td class="mono">pip-audit</td><td><span class="status status--skipped">skipped</span></td><td>0</td><td class="mono">1</td><td>offline mode</td></tr>
+<tr><td class="mono">placeholders</td><td><span class="status status--ran">ran</span></td><td>2</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">ruff</td><td><span class="status status--ran">ran</span></td><td>2</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">semgrep</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">1</td><td></td></tr>
+<tr><td class="mono">swallowed-errors</td><td><span class="status status--ran">ran</span></td><td>2</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">undeclared-imports</td><td><span class="status status--ran">ran</span></td><td>1</td><td class="mono">2</td><td></td></tr>
+<tr><td class="mono">unprotected-routes</td><td><span class="status status--ran">ran</span></td><td>0</td><td class="mono">2</td><td></td></tr>
+</tbody></table></div>
+<div class="incomplete-note"><p>These scanners did not run:</p><ul>
+<li><strong>npm-audit did not run</strong>: offline mode</li>
+<li><strong>package-registry did not run</strong>: offline mode; local typosquat data only</li>
+<li><strong>pip-audit did not run</strong>: offline mode</li>
+</ul></div>
+</section>
+<section class="controls" aria-label="Report filters">
+<div class="control-row">
+<label class="search-label" for="search">Search findings</label>
+<input id="search" type="search" placeholder="Search title, file, or explanation" autocomplete="off">
+</div>
+<div class="control-row">
+<div class="pill-group" role="group" aria-label="Severity" data-filter-group="severity"><span class="pill-group-label">Severity</span><button type="button" class="pill" data-filter-value="all" aria-pressed="true">All</button><button type="button" class="pill" data-filter-value="fix_now" aria-pressed="false">Fix now</button><button type="button" class="pill" data-filter-value="fix_soon" aria-pressed="false">Fix soon</button><button type="button" class="pill" data-filter-value="minor" aria-pressed="false">Minor</button></div>
+</div>
+<div class="control-row">
+<div class="pill-group" role="group" aria-label="Confidence" data-filter-group="confidence"><span class="pill-group-label">Confidence</span><button type="button" class="pill" data-filter-value="all" aria-pressed="true">All</button><button type="button" class="pill" data-filter-value="high" aria-pressed="false">High</button><button type="button" class="pill" data-filter-value="medium" aria-pressed="false">Medium</button><button type="button" class="pill" data-filter-value="low" aria-pressed="false">Low</button></div>
+</div>
+<div class="control-row">
+<div class="pill-group" role="group" aria-label="Category" data-filter-group="category"><span class="pill-group-label">Category</span><button type="button" class="pill" data-filter-value="all" aria-pressed="true">All</button><button type="button" class="pill" data-filter-value="secrets" aria-pressed="false">Secrets</button><button type="button" class="pill" data-filter-value="auth" aria-pressed="false">Auth</button><button type="button" class="pill" data-filter-value="supply_chain" aria-pressed="false">Supply Chain</button><button type="button" class="pill" data-filter-value="baas" aria-pressed="false">BaaS</button><button type="button" class="pill" data-filter-value="quality" aria-pressed="false">Quality</button></div>
+</div>
+<div class="control-row">
+<div class="pill-group" role="group" aria-label="View">
+<span class="pill-group-label">View</span>
+<button type="button" class="pill" data-view="priority" aria-pressed="true">Priority view</button>
+<button type="button" class="pill" data-view="file" aria-pressed="false">Grouped by file</button>
+</div>
+<button type="button" id="copy-all" data-copy-target="all-fix-now">Copy All Fix-Now Prompt</button>
+</div>
+<p id="result-summary" class="result-summary" role="status" aria-live="polite">Showing all findings</p>
+</section>
+<main id="findings">
+<p id="no-matches" class="card empty" hidden>No findings match these filters.</p>
+<section class="group" data-group-key="fix_now"><h2 class="group-title">Fix now (3)</h2><div class="cards">
+<article class="card finding finding--fix_now" data-severity="fix_now" data-confidence="high" data-category="secrets" data-file=".gitignore" data-priority="fix_now" data-priority-label="Fix now" data-finding-id="vc_f0eea18f1fac3504">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_now">Fix now</span>
+<span class="badge">High confidence</span>
+<span class="badge">Secrets</span>
+</div>
+<h3>A .env file exists but git would commit it</h3>
+<p class="where"><span class="mono">.gitignore</span> · <span class="mono">.env</span> <span class="finding-id">vc_f0eea18f1fac3504</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">.env is not ignored by .gitignore</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>There is a .env file in the project and .gitignore does not exclude it, so the next commit can publish every secret inside it.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Once pushed, the values are in the repository history. Even deleting the file later leaves them readable to anyone with the repo.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-1">Copy fix prompt</button></div>
+<pre id="fix-1" class="hidden-fix">In .gitignore, add a .env line so the file is never committed, then check git status to confirm it is no longer listed. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_now" data-severity="fix_now" data-confidence="high" data-category="secrets" data-file="app.py" data-priority="fix_now" data-priority-label="Fix now" data-finding-id="vc_d2970068bbbdf216">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_now">Fix now</span>
+<span class="badge">High confidence</span>
+<span class="badge">Secrets</span>
+</div>
+<h3>A DATABASE_PASSWORD is written into the code</h3>
+<p class="where"><span class="mono">app.py:11</span> · <span class="mono">DATABASE_PASSWORD</span> <span class="finding-id">vc_d2970068bbbdf216</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">DATABASE_PASSWORD = hunt************alue</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>DATABASE_PASSWORD is set to a literal value (hunt************alue). The value is shown only in part.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Anyone who can read this file, or its history in git, can use that credential. Deleting it later does not revoke it.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-2">Copy fix prompt</button></div>
+<pre id="fix-2" class="hidden-fix">In app.py:11, read the value from an environment variable instead, and rotate the credential in the provider&#x27;s dashboard. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_now" data-severity="fix_now" data-confidence="medium" data-category="supply_chain" data-file="requirements.txt" data-priority="fix_now" data-priority-label="Fix now" data-finding-id="vc_5a9ffadc9086def3">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_now">Fix now</span>
+<span class="badge">Medium confidence</span>
+<span class="badge">Supply Chain</span>
+</div>
+<h3>reqeusts looks like a typo for requests</h3>
+<p class="where"><span class="mono">requirements.txt:2</span> · <span class="mono">reqeusts</span> <span class="finding-id">vc_5a9ffadc9086def3</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">package reqeusts</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>reqeusts is only a small spelling change from the popular package requests.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Installing the wrong spelling can execute code from a package controlled by someone else.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-3">Copy fix prompt</button></div>
+<pre id="fix-3" class="hidden-fix">In requirements.txt:2, confirm the exact package name; if you meant requests, correct the spelling in the manifest. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+</div>
+</section>
+<section class="group" data-group-key="fix_soon"><h2 class="group-title">Fix soon (13)</h2><div class="cards">
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_edc617d31c648654">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>requests is imported but not declared as a dependency</h3>
+<p class="where"><span class="mono">app.py:6</span> · <span class="mono">requests</span> <span class="finding-id">vc_edc617d31c648654</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">import requests</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>app.py imports requests, but requests does not appear in the project&#x27;s declared dependencies.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>On a fresh machine the import fails with ModuleNotFoundError, so the app will not start even though it works on the machine where the package happens to be installed.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-4">Copy fix prompt</button></div>
+<pre id="fix-4" class="hidden-fix">In app.py:6, add requests to the project&#x27;s dependencies (pyproject.toml or requirements.txt) at the version the code needs, or remove the import if it is not used. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_d2e2b699ddfc2cdf">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>Debug mode is switched on</h3>
+<p class="where"><span class="mono">app.py:10</span> · <span class="mono">debug:10</span> <span class="finding-id">vc_d2e2b699ddfc2cdf</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">DEBUG is set to True</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>Debug is set to true, so the app shows internal detail to whoever uses it.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Visitors see file paths, settings and error pages, and on some setups the debug console lets them run code on the server.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-5">Copy fix prompt</button></div>
+<pre id="fix-5" class="hidden-fix">In app.py:10, turn debug mode off and drive it from an environment variable that defaults to off. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_689363801f3ee143">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>DATABASE_URL is read but not listed in .env.example</h3>
+<p class="where"><span class="mono">app.py:13</span> · <span class="mono">DATABASE_URL</span> <span class="finding-id">vc_689363801f3ee143</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">environment variable DATABASE_URL</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>The code reads the environment variable DATABASE_URL, but .env.example does not list it.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Anyone setting the project up from the example file misses this variable, and the app fails or silently uses an empty value.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-6">Copy fix prompt</button></div>
+<pre id="fix-6" class="hidden-fix">In app.py:13, add DATABASE_URL= to .env.example with a safe placeholder value and a short comment saying what it is for. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_a0cc1b4468723cf5">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>A placeholder was left in the code</h3>
+<p class="where"><span class="mono">app.py:23</span> · <span class="mono">app.py:23:marker</span> <span class="finding-id">vc_a0cc1b4468723cf5</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code"># TODO: read the real settings file</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>This comment is a note to finish the work later, not the work itself. Whatever was meant to happen here does not happen.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>The feature looks finished because the file exists and the code runs, but this part does nothing.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-7">Copy fix prompt</button></div>
+<pre id="fix-7" class="hidden-fix">In app.py:23, replace the placeholder with the real logic, or remove the function if it is not needed. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_2a90d9ec41522bf2">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>Do not catch blind exception: `Exception`</h3>
+<p class="where"><span class="mono">app.py:27</span> <span class="finding-id">vc_2a90d9ec41522bf2</span></p>
+</header>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>Ruff rule BLE001 flagged this line: Do not catch blind exception: `Exception`</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>If left unfixed, this can lead to bugs or security weaknesses.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-8">Copy fix prompt</button></div>
+<pre id="fix-8" class="hidden-fix">Fix Ruff rule BLE001 at app.py:27: Do not catch blind exception: `Exception`</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_4f307c2b48889f03">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>`try`-`except`-`pass` detected, consider logging the exception</h3>
+<p class="where"><span class="mono">app.py:27</span> <span class="finding-id">vc_4f307c2b48889f03</span></p>
+</header>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>An exception is caught and ignored instead of being handled or reported.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Bugs and failures can be swallowed silently, making problems hard to diagnose.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-9">Copy fix prompt</button></div>
+<pre id="fix-9" class="hidden-fix">Fix Ruff rule S110 at app.py:27: `try`-`except`-`pass` detected, consider logging the exception</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_7798322d32132db7">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>An error is caught and then ignored</h3>
+<p class="where"><span class="mono">app.py:27</span> · <span class="mono">app.py:27:empty-handler</span> <span class="finding-id">vc_7798322d32132db7</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">empty catch/except block</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>This except block catches the error and does nothing, so the failure disappears without a trace.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>The app carries on as if the step worked. Whatever was supposed to happen silently did not, which is very hard to debug later.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-10">Copy fix prompt</button></div>
+<pre id="fix-10" class="hidden-fix">In app.py:27, handle the error: log it, return a clear failure, or re-raise it. Do not leave the block empty. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="low" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_83640bb566dc4d17">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">Low confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>Call to requests without timeout</h3>
+<p class="where"><span class="mono">app.py:32</span> <span class="finding-id">vc_83640bb566dc4d17</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">31 def send_report(payload): 32 return requests.post(&quot;https://example.invalid/report&quot;, json=payload) 33</pre>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>If exploited, this weakness could compromise the application or its data.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-11">Copy fix prompt</button></div>
+<pre id="fix-11" class="hidden-fix">Fix Bandit B113 at app.py:32: Call to requests without timeout</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="medium" data-category="quality" data-file="app.py" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_8048bbc4e01408a8">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">Medium confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>helper() does nothing</h3>
+<p class="where"><span class="mono">app.py:35</span> · <span class="mono">app.py:helper</span> <span class="finding-id">vc_8048bbc4e01408a8</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">def helper(...): &lt;empty body&gt;</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>helper() is defined but its body only passes or raises NotImplementedError, so calling it does nothing.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Everything that calls it silently gets nothing back. That is usually discovered much later, in production.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-12">Copy fix prompt</button></div>
+<pre id="fix-12" class="hidden-fix">In app.py:35, implement helper() properly, or delete it and its callers. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="auth" data-file="static/app.js" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_522bbaf4745fd915">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Auth</span>
+</div>
+<h3>CORS is open to every origin</h3>
+<p class="where"><span class="mono">static/app.js:6</span> · <span class="mono">cors:6</span> <span class="finding-id">vc_522bbaf4745fd915</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">app.use(cors());</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>cors() with no options, or with origin &#x27;*&#x27;, lets any website call this API.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Another site can call your API using a signed-in visitor&#x27;s session and read the answer, so it can act as your users.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-13">Copy fix prompt</button></div>
+<pre id="fix-13" class="hidden-fix">In static/app.js:6, list the origins that are actually allowed instead of allowing every origin. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="medium" data-category="quality" data-file="static/app.js" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_854963437d909270">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">Medium confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>Possible missing backend route: /api/users</h3>
+<p class="where"><span class="mono">static/app.js:14</span> · <span class="mono">/api/users</span> <span class="finding-id">vc_854963437d909270</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">/api/users</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>This code calls /api/users, but no backend route in the project matches it. The finding says Possible because the route may be defined somewhere this check cannot see.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>The request comes back 404, so the button or screen that calls it silently does nothing.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-14">Copy fix prompt</button></div>
+<pre id="fix-14" class="hidden-fix">In static/app.js:14, add the missing backend route for /api/users, or correct the path in the call so it matches a route that exists. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="static/app.js" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_01e046be38edcbe3">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>&#x27;error&#x27; is defined but never used.</h3>
+<p class="where"><span class="mono">static/app.js:21</span> <span class="finding-id">vc_01e046be38edcbe3</span></p>
+</header>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>A variable is declared and never used.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Usually a leftover or a forgotten code path, and it hides the real intent.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-15">Copy fix prompt</button></div>
+<pre id="fix-15" class="hidden-fix">In static/app.js:21, fix ESLint rule no-unused-vars: &#x27;error&#x27; is defined but never used. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+<article class="card finding finding--fix_soon" data-severity="fix_soon" data-confidence="high" data-category="quality" data-file="static/app.js" data-priority="fix_soon" data-priority-label="Fix soon" data-finding-id="vc_80e39120e7e3b702">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--fix_soon">Fix soon</span>
+<span class="badge">High confidence</span>
+<span class="badge">Quality</span>
+</div>
+<h3>An error is caught and then ignored</h3>
+<p class="where"><span class="mono">static/app.js:21</span> · <span class="mono">static/app.js:21:empty-handler</span> <span class="finding-id">vc_80e39120e7e3b702</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">empty catch/except block</pre>
+</div>
+<div class="block">
+<div class="label">What is wrong</div>
+<p>This catch block is empty, so the error is dropped without a word.</p>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>The failure disappears and the app carries on as if nothing happened, which hides real bugs.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-16">Copy fix prompt</button></div>
+<pre id="fix-16" class="hidden-fix">In static/app.js:21, handle the error: log it, return a clear failure, or re-raise it. Do not leave the block empty. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+</article>
+</div>
+</section>
+<section class="group" data-group-key="minor"><h2 class="group-title">Minor (1)</h2><div class="cards">
+<article class="card finding finding--minor" data-severity="minor" data-confidence="medium" data-category="secrets" data-file="app.py" data-priority="minor" data-priority-label="Minor" data-finding-id="vc_40d7430b73014708">
+<header class="finding-head">
+<div class="badges">
+<span class="badge badge--minor">Minor</span>
+<span class="badge">Medium confidence</span>
+<span class="badge">Secrets</span>
+</div>
+<h3>Possible hardcoded password: &#x27;hunt************alue&#x27;</h3>
+<p class="where"><span class="mono">app.py:11</span> <span class="finding-id">vc_40d7430b73014708</span></p>
+</header>
+<div class="block">
+<div class="label">Found in the file</div>
+<pre class="code">10 DEBUG = True 11 DATABASE_PASSWORD = &quot;hunt************alue&quot; 12</pre>
+</div>
+<div class="block">
+<div class="label">What could happen</div>
+<p>Anyone with access to the code can read the secret and impersonate the app or user.</p>
+</div>
+<div class="actions"><button type="button" class="copy-btn" data-copy-target="fix-17">Copy fix prompt</button></div>
+<pre id="fix-17" class="hidden-fix">Fix Bandit B105 at app.py:11: Possible hardcoded password: &#x27;hunt************alue&#x27;</pre>
+</article>
+</div>
+</section>
+</main>
+<pre id="all-fix-now" class="hidden-fix">In .gitignore, add a .env line so the file is never committed, then check git status to confirm it is no longer listed. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.
+
+---
+
+In app.py:11, read the value from an environment variable instead, and rotate the credential in the provider&#x27;s dashboard. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.
+
+---
+
+In requirements.txt:2, confirm the exact package name; if you meant requests, correct the spelling in the manifest. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it.</pre>
+<section class="card glossary"><h2>Words in this report</h2><ul>
+<li><strong>CORS</strong>: A browser rule about which websites may call your API. Open to every origin means any site can call it using the visitor&#x27;s login.</li>
+<li><strong>debug mode</strong>: A development setting that shows internal detail and error pages. It should be off for anything real people use.</li>
+<li><strong>dependency</strong>: A package your project installs and relies on. Vulnerable ones are fixed by upgrading to a newer version.</li>
+<li><strong>hardcoded</strong>: Typed directly into the code instead of being kept in a setting or a secret store.</li>
+</ul></section>
+<footer><p>VibeCheck runs scanners that already exist and explains what they found. It cannot prove the project is free of problems, and it cannot tell you whether the project does what you wanted it to do.</p><p>Nothing in this report was sent anywhere. It was written on this computer.</p></footer>
+<p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
+</div>
+<script>
+(function () {
+  "use strict";
+  var findings = document.getElementById("findings");
+  var cards = findings ? Array.prototype.slice.call(findings.querySelectorAll(".finding")) : [];
+  var search = document.getElementById("search");
+  var summary = document.getElementById("result-summary");
+  var noMatches = document.getElementById("no-matches");
+  var state = { severity: "all", confidence: "all", category: "all", query: "", view: "priority" };
+
+  function cardMatches(card) {
+    if (state.severity !== "all" && card.getAttribute("data-severity") !== state.severity) {
+      return false;
+    }
+    if (state.confidence !== "all" && card.getAttribute("data-confidence") !== state.confidence) {
+      return false;
+    }
+    if (state.category !== "all" && card.getAttribute("data-category") !== state.category) {
+      return false;
+    }
+    if (state.query && card.textContent.toLowerCase().indexOf(state.query) === -1) {
+      return false;
+    }
+    return true;
+  }
+
+  function groupKey(card) {
+    if (state.view === "file") {
+      return card.getAttribute("data-file") || "No file";
+    }
+    return card.getAttribute("data-priority") || "other";
+  }
+
+  function groupLabel(card, key) {
+    if (state.view === "file") {
+      return key;
+    }
+    return card.getAttribute("data-priority-label") || key;
+  }
+
+  function rebuildGroups() {
+    if (!findings || cards.length === 0) {
+      return;
+    }
+    var oldGroups = findings.querySelectorAll(".group");
+    Array.prototype.forEach.call(oldGroups, function (group) {
+      group.parentNode.removeChild(group);
+    });
+    var order = [];
+    var groups = {};
+    cards.forEach(function (card) {
+      var key = groupKey(card);
+      if (!groups[key]) {
+        groups[key] = { label: groupLabel(card, key), cards: [] };
+        order.push(key);
+      }
+      groups[key].cards.push(card);
+    });
+    if (state.view === "file") {
+      order.sort(function (left, right) { return left.localeCompare(right); });
+    }
+    order.forEach(function (key) {
+      var entry = groups[key];
+      var visible = 0;
+      var list = document.createElement("div");
+      list.className = "cards";
+      entry.cards.forEach(function (card) {
+        if (!card.hidden) { visible += 1; }
+        list.appendChild(card);
+      });
+      var section = document.createElement("section");
+      section.className = "group";
+      section.setAttribute("data-group-key", key);
+      var heading = document.createElement("h2");
+      heading.className = "group-title";
+      heading.textContent = entry.label + " (" + visible + ")";
+      section.appendChild(heading);
+      section.appendChild(list);
+      section.hidden = visible === 0;
+      findings.appendChild(section);
+    });
+  }
+
+  function render() {
+    var shown = 0;
+    cards.forEach(function (card) {
+      var match = cardMatches(card);
+      card.hidden = !match;
+      if (match) { shown += 1; }
+    });
+    rebuildGroups();
+    if (summary) {
+      summary.textContent = "Showing " + shown + " of " + cards.length + " findings";
+    }
+    if (noMatches) {
+      noMatches.hidden = shown !== 0 || cards.length === 0;
+    }
+  }
+
+  if (findings && cards.length > 0) {
+    var pillGroups = document.querySelectorAll("[data-filter-group]");
+    Array.prototype.forEach.call(pillGroups, function (group) {
+      group.addEventListener("click", function (event) {
+        var button = event.target && event.target.closest
+          ? event.target.closest("button[data-filter-value]") : null;
+        if (!button) { return; }
+        var name = group.getAttribute("data-filter-group");
+        if (!name) { return; }
+        state[name] = button.getAttribute("data-filter-value");
+        var buttons = group.querySelectorAll("button[data-filter-value]");
+        Array.prototype.forEach.call(buttons, function (item) {
+          item.setAttribute("aria-pressed", item === button ? "true" : "false");
+        });
+        render();
+      });
+    });
+
+    var viewButtons = document.querySelectorAll("[data-view]");
+    Array.prototype.forEach.call(viewButtons, function (button) {
+      button.addEventListener("click", function () {
+        state.view = button.getAttribute("data-view") || "priority";
+        Array.prototype.forEach.call(viewButtons, function (item) {
+          item.setAttribute("aria-pressed", item === button ? "true" : "false");
+        });
+        render();
+      });
+    });
+
+    if (search) {
+      search.addEventListener("input", function () {
+        state.query = search.value.trim().toLowerCase();
+        render();
+      });
+    }
+    render();
+  }
+})();
+
+(function () {
+  "use strict";
+  var key = "vibecheck-theme";
+  var root = document.documentElement;
+  var toggle = document.querySelector("#theme-toggle");
+  function stored() { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
+  function prefersDark() { return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function apply(theme) {
+    var dark = theme === "dark";
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+      toggle.textContent = dark ? "Light mode" : "Dark mode";
+    }
+  }
+  apply(stored() || (prefersDark() ? "dark" : "light"));
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { window.localStorage.setItem(key, next); } catch (error) {}
+    });
+  }
+})();
+
+(function () {
+  "use strict";
+  var statusId = "copy-status";
+  function announce(message) {
+    var status = statusId ? document.getElementById(statusId) : null;
+    if (status) { status.textContent = message; }
+  }
+  function fallback(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "readonly");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (error) {}
+    document.body.removeChild(area);
+  }
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest
+      ? event.target.closest("[data-copy-target]") : null;
+    if (!button) { return; }
+    var target = document.getElementById(button.getAttribute("data-copy-target") || "");
+    if (!target || !target.textContent) { return; }
+    var text = target.textContent;
+    var label = button.getAttribute("data-label") || button.textContent;
+    button.setAttribute("data-label", label);
+    function done() {
+      button.textContent = "Copied";
+      window.setTimeout(function () { button.textContent = label; }, 1400);
+      announce("Copied to clipboard");
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallback(text); done();
+        });
+      } else {
+        fallback(text); done();
+      }
+    } catch (error) { fallback(text); done(); }
+  });
+})();
+</script>
+</body>
+</html>

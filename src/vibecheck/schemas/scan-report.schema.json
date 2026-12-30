@@ -1,0 +1,396 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibecheck.dev/schemas/scan-report.schema.json",
+  "title": "VibeCheck ScanReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "target",
+    "profile",
+    "findings",
+    "scanner_statuses",
+    "readiness",
+    "summary",
+    "ai"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/profile"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "scanner_statuses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scanner_status"
+      }
+    },
+    "readiness": {
+      "$ref": "#/$defs/readiness"
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "ai": {
+      "$ref": "#/$defs/ai"
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "languages",
+        "frameworks",
+        "package_files",
+        "is_git_repo",
+        "file_count",
+        "ignored_count",
+        "total_bytes",
+        "warnings"
+      ],
+      "properties": {
+        "root": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frameworks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "package_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "is_git_repo": {
+          "type": "boolean"
+        },
+        "file_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ignored_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fingerprint",
+        "tool",
+        "rule",
+        "canonical_rule_id",
+        "title",
+        "severity",
+        "confidence",
+        "category",
+        "file",
+        "line",
+        "end_line",
+        "snippet",
+        "symbol",
+        "plain_explanation",
+        "what_could_happen",
+        "fix_prompt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "canonical_rule_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["fix_now", "fix_soon", "minor"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["secrets", "auth", "supply_chain", "baas", "quality"]
+        },
+        "file": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "end_line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": ["string", "null"]
+        },
+        "plain_explanation": {
+          "type": "string"
+        },
+        "what_could_happen": {
+          "type": "string"
+        },
+        "fix_prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "scanner_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "status",
+        "reason",
+        "duration_ms",
+        "findings_count",
+        "fallback_for",
+        "version",
+        "output_truncated"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["builtin", "external", "ai"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ran", "missing", "failed", "skipped", "timed_out", "cached"]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fallback_for": {
+          "type": ["string", "null"]
+        },
+        "version": {
+          "type": ["string", "null"]
+        },
+        "output_truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "readiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "label",
+        "reasons",
+        "fix_now_count",
+        "fix_soon_count",
+        "critical_secret_count",
+        "incomplete"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "READY TO SHIP",
+            "FIX BEFORE LAUNCH",
+            "DO NOT DEPLOY — CRITICAL LEAKS"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fix_now_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fix_soon_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "critical_secret_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "fix_now",
+        "fix_soon",
+        "minor",
+        "high_confidence",
+        "scanners_ran",
+        "scanners_missing",
+        "scanners_failed",
+        "scanners_skipped",
+        "scanners_timed_out",
+        "incomplete"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fix_now": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fix_soon": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high_confidence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanners_ran": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanners_missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanners_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanners_skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanners_timed_out": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "dry_run",
+        "status",
+        "provider",
+        "model",
+        "files_considered",
+        "token_estimate",
+        "reason"
+      ],
+      "properties": {
+        "requested": {
+          "type": "boolean"
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["disabled", "dry_run", "completed", "failed", "skipped"]
+        },
+        "provider": {
+          "type": ["string", "null"]
+        },
+        "model": {
+          "type": ["string", "null"]
+        },
+        "files_considered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "token_estimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

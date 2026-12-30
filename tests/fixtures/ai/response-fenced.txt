@@ -1,0 +1,19 @@
+```json
+{
+  "findings": [
+    {
+      "slug": "webhook-signature",
+      "category": "auth",
+      "title": "Webhook handler skips signature verification",
+      "severity": "fix_soon",
+      "confidence": "low",
+      "file": "app.py",
+      "line": 5,
+      "snippet": "handle_payment(payload)",
+      "explanation": "The handler accepts a payment event without verifying its signature.",
+      "impact": "An attacker can forge paid or cancelled billing events.",
+      "remediation": "Verify the provider signature against the raw request body before parsing."
+    }
+  ]
+}
+```

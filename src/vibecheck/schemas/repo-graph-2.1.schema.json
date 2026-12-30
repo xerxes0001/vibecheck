@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibecheck.dev/schemas/repo-graph-2.1.schema.json",
+  "title": "VibeCheck RepoGraph 2.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "target",
+    "nodes",
+    "edges",
+    "flows",
+    "reading_order",
+    "clusters",
+    "metrics",
+    "lens_scorecards",
+    "incomplete"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "2.1"},
+    "generated_at": {"type": "string"},
+    "target": {"type": "string"},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/graphNode"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/graphEdge"}},
+    "flows": {"type": "array", "items": {"$ref": "#/$defs/requestFlow"}},
+    "reading_order": {"type": "array", "items": {"$ref": "#/$defs/readingStep"}},
+    "clusters": {"type": "array", "items": {"$ref": "#/$defs/clusterSummary"}},
+    "metrics": {"$ref": "#/$defs/graphMetrics"},
+    "lens_scorecards": {"type": "array", "items": {"$ref": "#/$defs/lensScorecard"}},
+    "incomplete": {"type": "boolean"}
+  },
+  "$defs": {
+    "severity": {
+      "anyOf": [
+        {"type": "string", "enum": ["fix_now", "fix_soon", "minor"]},
+        {"type": "null"}
+      ]
+    },
+    "findingCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fix_now", "fix_soon", "minor"],
+      "properties": {
+        "fix_now": {"type": "integer", "minimum": 0},
+        "fix_soon": {"type": "integer", "minimum": 0},
+        "minor": {"type": "integer", "minimum": 0}
+      }
+    },
+    "layerCountMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "client": {"type": "integer", "minimum": 0},
+        "api": {"type": "integer", "minimum": 0},
+        "logic": {"type": "integer", "minimum": 0},
+        "data": {"type": "integer", "minimum": 0},
+        "external": {"type": "integer", "minimum": 0},
+        "infra": {"type": "integer", "minimum": 0}
+      }
+    },
+    "kindCountMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entrypoint": {"type": "integer", "minimum": 0},
+        "ui_page": {"type": "integer", "minimum": 0},
+        "ui_component": {"type": "integer", "minimum": 0},
+        "api_route": {"type": "integer", "minimum": 0},
+        "service_module": {"type": "integer", "minimum": 0},
+        "data_model": {"type": "integer", "minimum": 0},
+        "external_service": {"type": "integer", "minimum": 0},
+        "env_var": {"type": "integer", "minimum": 0},
+        "infra_config": {"type": "integer", "minimum": 0}
+      }
+    },
+    "confidenceCountMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "high": {"type": "integer", "minimum": 0},
+        "medium": {"type": "integer", "minimum": 0},
+        "low": {"type": "integer", "minimum": 0}
+      }
+    },
+    "graphNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "layer",
+        "label",
+        "file",
+        "line",
+        "cluster",
+        "role_summary",
+        "exports",
+        "env_reads",
+        "finding_ids",
+        "max_severity",
+        "finding_counts"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "entrypoint",
+            "ui_page",
+            "ui_component",
+            "api_route",
+            "service_module",
+            "data_model",
+            "external_service",
+            "env_var",
+            "infra_config"
+          ]
+        },
+        "layer": {
+          "type": "string",
+          "enum": ["client", "api", "logic", "data", "external", "infra"]
+        },
+        "label": {"type": "string"},
+        "file": {"type": "string"},
+        "line": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+        "cluster": {"type": "string"},
+        "role_summary": {"type": "string"},
+        "exports": {"type": "array", "items": {"type": "string"}},
+        "env_reads": {"type": "array", "items": {"type": "string"}},
+        "finding_ids": {"type": "array", "items": {"type": "string"}},
+        "max_severity": {"$ref": "#/$defs/severity"},
+        "finding_counts": {"$ref": "#/$defs/findingCounts"}
+      }
+    },
+    "graphEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "target",
+        "kind",
+        "confidence",
+        "label",
+        "file",
+        "line"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "source": {"type": "string"},
+        "target": {"type": "string"},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "imports",
+            "calls_api",
+            "handles_route",
+            "queries_table",
+            "calls_external",
+            "reads_env",
+            "guarded_by_auth",
+            "configured_by"
+          ]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "label": {"type": "string"},
+        "file": {"type": "string"},
+        "line": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]}
+      }
+    },
+    "requestFlow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "entry",
+        "exit",
+        "steps",
+        "method",
+        "path",
+        "guarded",
+        "risk",
+        "risk_reason",
+        "finding_ids",
+        "env_reads",
+        "external_services",
+        "db_tables"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "entry": {"type": "string"},
+        "exit": {"type": "string"},
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "method": {"type": "string"},
+        "path": {"type": "string"},
+        "guarded": {"type": "boolean"},
+        "risk": {"$ref": "#/$defs/severity"},
+        "risk_reason": {"type": "string"},
+        "finding_ids": {"type": "array", "items": {"type": "string"}},
+        "env_reads": {"type": "array", "items": {"type": "string"}},
+        "external_services": {"type": "array", "items": {"type": "string"}},
+        "db_tables": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "readingStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rank",
+        "node_id",
+        "file",
+        "symbol",
+        "title",
+        "score",
+        "reasons",
+        "depends_on"
+      ],
+      "properties": {
+        "rank": {"type": "integer", "minimum": 1},
+        "node_id": {"type": "string"},
+        "file": {"type": "string"},
+        "symbol": {"type": "string"},
+        "title": {"type": "string"},
+        "score": {"type": "integer"},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "depends_on": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "clusterSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "root",
+        "node_count",
+        "file_count",
+        "internal_edge_count",
+        "cross_edge_count",
+        "finding_counts",
+        "max_severity",
+        "members",
+        "representative"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "label": {"type": "string"},
+        "kind": {"type": "string", "enum": ["directory", "layer", "other"]},
+        "root": {"type": "string"},
+        "node_count": {"type": "integer", "minimum": 0},
+        "file_count": {"type": "integer", "minimum": 0},
+        "internal_edge_count": {"type": "integer", "minimum": 0},
+        "cross_edge_count": {"type": "integer", "minimum": 0},
+        "finding_counts": {"$ref": "#/$defs/findingCounts"},
+        "max_severity": {"$ref": "#/$defs/severity"},
+        "members": {"type": "array", "items": {"type": "string"}},
+        "representative": {"type": "string"}
+      }
+    },
+    "degreeHotspot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node_id", "label", "layer", "degree"],
+      "properties": {
+        "node_id": {"type": "string"},
+        "label": {"type": "string"},
+        "layer": {
+          "type": "string",
+          "enum": ["client", "api", "logic", "data", "external", "infra"]
+        },
+        "degree": {"type": "integer", "minimum": 0}
+      }
+    },
+    "graphMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_count",
+        "edge_count",
+        "layer_counts",
+        "kind_counts",
+        "confidence_counts",
+        "cycle_count",
+        "cycles",
+        "orphan_node_ids",
+        "fan_in_hotspots",
+        "fan_out_hotspots",
+        "max_fan_in",
+        "max_fan_out",
+        "flow_count",
+        "cluster_count",
+        "file_count",
+        "unresolved_import_count",
+        "unresolved_api_call_count",
+        "incomplete",
+        "warnings"
+      ],
+      "properties": {
+        "node_count": {"type": "integer", "minimum": 0},
+        "edge_count": {"type": "integer", "minimum": 0},
+        "layer_counts": {"$ref": "#/$defs/layerCountMap"},
+        "kind_counts": {"$ref": "#/$defs/kindCountMap"},
+        "confidence_counts": {"$ref": "#/$defs/confidenceCountMap"},
+        "cycle_count": {"type": "integer", "minimum": 0},
+        "cycles": {
+          "type": "array",
+          "items": {"type": "array", "items": {"type": "string"}}
+        },
+        "orphan_node_ids": {"type": "array", "items": {"type": "string"}},
+        "fan_in_hotspots": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/degreeHotspot"}
+        },
+        "fan_out_hotspots": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/degreeHotspot"}
+        },
+        "max_fan_in": {"type": "integer", "minimum": 0},
+        "max_fan_out": {"type": "integer", "minimum": 0},
+        "flow_count": {"type": "integer", "minimum": 0},
+        "cluster_count": {"type": "integer", "minimum": 0},
+        "file_count": {"type": "integer", "minimum": 0},
+        "unresolved_import_count": {"type": "integer", "minimum": 0},
+        "unresolved_api_call_count": {"type": "integer", "minimum": 0},
+        "incomplete": {"type": "boolean"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "lensScorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lens",
+        "title",
+        "status",
+        "score",
+        "finding_count",
+        "fix_now",
+        "fix_soon",
+        "minor",
+        "rationale",
+        "top_rules"
+      ],
+      "properties": {
+        "lens": {"type": "string"},
+        "title": {"type": "string"},
+        "status": {"type": "string", "enum": ["pass", "warn", "needs_work"]},
+        "score": {"type": "integer", "minimum": 0},
+        "finding_count": {"type": "integer", "minimum": 0},
+        "fix_now": {"type": "integer", "minimum": 0},
+        "fix_soon": {"type": "integer", "minimum": 0},
+        "minor": {"type": "integer", "minimum": 0},
+        "rationale": {"type": "string"},
+        "top_rules": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

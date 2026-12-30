@@ -1,0 +1,30 @@
+[
+  {
+    "id": "vibecheck:hardcoded-secret:config.py:3",
+    "tool": "vibecheck",
+    "rule": "hardcoded-secret",
+    "title": "A DB_PASSWORD is written into the code",
+    "severity": "critical",
+    "confidence": "high",
+    "file": "config.py",
+    "line": 3,
+    "snippet": "AKIA************B3VC",
+    "plain_explanation": "A credential is written directly in the code.",
+    "what_could_happen": "Anyone who can read the repository can use the key.",
+    "fix_prompt": "Load the value from an environment variable instead."
+  },
+  {
+    "id": "ruff:E722:app.py:12",
+    "tool": "ruff",
+    "rule": "E722",
+    "title": "Bare except",
+    "severity": "medium",
+    "confidence": "high",
+    "file": "app.py",
+    "line": 12,
+    "snippet": "",
+    "plain_explanation": "A bare except hides every error.",
+    "what_could_happen": "Real failures disappear silently.",
+    "fix_prompt": "Catch the specific exception instead."
+  }
+]

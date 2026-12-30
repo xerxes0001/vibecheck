@@ -1,13 +1,28 @@
-"""Tests for vibecheck.detect."""
+"""Tests for project profile detection."""
 
 from __future__ import annotations
 
-from vibecheck.detect import detect
+from pathlib import Path
+
+from vibecheck.config import load_config
+from vibecheck.engine import build_profile
+from vibecheck.filesystem import build_file_index
+from vibecheck.ignore import load_ignore_matcher
+
+
+def profile_for(root: Path):
+    config = load_config(root)
+    matcher = load_ignore_matcher(root, config)
+    index = build_file_index(root, config=config, matcher=matcher)
+    return build_profile(index, config)
 
 
 def test_detect_empty_dir(tmp_path):
-    result = detect(tmp_path)
-    assert result == {"languages": [], "frameworks": [], "package_files": []}
+    profile = profile_for(tmp_path)
+
+    assert profile.languages == ()
+    assert profile.frameworks == ()
+    assert profile.package_files == ()
 
 
 def test_detect_python_dir(tmp_path):
@@ -17,11 +32,11 @@ def test_detect_python_dir(tmp_path):
     )
     (tmp_path / "requirements.txt").write_text("Django==5.0\nrequests\n", encoding="utf-8")
 
-    result = detect(tmp_path)
+    profile = profile_for(tmp_path)
 
-    assert result["languages"] == ["python"]
-    assert result["frameworks"] == ["django", "flask", "fastapi"]
-    assert result["package_files"] == ["pyproject.toml", "requirements.txt"]
+    assert profile.languages == ("python",)
+    assert profile.frameworks == ("django", "flask", "fastapi")
+    assert profile.package_files == ("pyproject.toml", "requirements.txt")
 
 
 def test_detect_javascript_dir(tmp_path):
@@ -31,11 +46,11 @@ def test_detect_javascript_dir(tmp_path):
         encoding="utf-8",
     )
 
-    result = detect(tmp_path)
+    profile = profile_for(tmp_path)
 
-    assert result["languages"] == ["javascript"]
-    assert result["frameworks"] == ["react", "next", "express"]
-    assert result["package_files"] == ["package.json"]
+    assert profile.languages == ("javascript",)
+    assert profile.frameworks == ("react", "next", "express")
+    assert profile.package_files == ("package.json",)
 
 
 def test_detect_falls_back_to_extensions_without_manifest(tmp_path):
@@ -43,17 +58,20 @@ def test_detect_falls_back_to_extensions_without_manifest(tmp_path):
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "util.py").write_text("x = 1\n", encoding="utf-8")
 
-    result = detect(tmp_path)
+    profile = profile_for(tmp_path)
 
-    assert result["languages"] == ["python"]
-    assert result["package_files"] == []
+    assert profile.languages == ("python",)
+    assert profile.package_files == ()
 
 
 def test_detect_ignores_vendored_directories(tmp_path):
     (tmp_path / "app.py").write_text("x = 1\n", encoding="utf-8")
     (tmp_path / "node_modules").mkdir()
     (tmp_path / "node_modules" / "lib.js").write_text("var x = 1;\n", encoding="utf-8")
+    (tmp_path / ".git").mkdir()
 
-    result = detect(tmp_path)
+    profile = profile_for(tmp_path)
 
-    assert result["languages"] == ["python"]
+    assert profile.languages == ("python",)
+    assert profile.is_git_repo is True
+    assert profile.file_count == 1

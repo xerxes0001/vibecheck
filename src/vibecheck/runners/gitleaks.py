@@ -6,8 +6,27 @@ import json
 from pathlib import Path
 
 from vibecheck.masking import mask_secret
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, relative_path, run_tool
+from vibecheck.models import (
+    Confidence,
+    Finding,
+    FindingCategory,
+    ScannerState,
+    Severity,
+)
+from vibecheck.redaction import redact_text
+from vibecheck.rules import canonical_rule_id_for
+from vibecheck.runners.base import (
+    RunnerContext,
+    ToolResult,
+    allowed_paths_for,
+    context_for_root,
+    missing_binary_result,
+    require_relative_path,
+    run_tool,
+    snapshot_mirror,
+)
+
+BUNDLED_CONFIG = Path(__file__).with_name("gitleaks.toml")
 
 _MAX_TEXT = 240
 
@@ -40,25 +59,42 @@ def _parse_gitleaks_output(root: str | Path, stdout: str) -> list[Finding]:
             continue
         seen.add(key)
 
-        filename = relative_path(leak.get("File"), root)
-        line = leak.get("StartLine")
-        line_number = line if isinstance(line, int) else None
-        location = f"{filename}:{line_number}" if filename and line_number else (filename or "unknown")
+        filename = require_relative_path(leak.get("File"), root)
+        start_line = leak.get("StartLine")
+        line_number = start_line if isinstance(start_line, int) else None
+        end_raw = leak.get("EndLine")
+        end_line = (
+            end_raw
+            if isinstance(end_raw, int) and line_number is not None and end_raw >= line_number
+            else None
+        )
+        location = (
+            f"{filename}:{line_number}"
+            if filename and line_number
+            else (filename or "unknown")
+        )
 
         # The secret itself is masked here and never travels any further.
         masked = mask_secret(str(leak.get("Secret") or ""))
-        description = _trim(leak.get("Description")) or f"A value matching rule {rule} was found."
+        description = _trim(redact_text(str(leak.get("Description") or ""))) or (
+            f"A value matching rule {rule} was found."
+        )
+        canonical = (
+            canonical_rule_id_for("gitleaks", rule) or "vibecheck.secrets.hardcoded"
+        )
 
         findings.append(
             Finding(
-                id=f"gitleaks:{rule}:{filename or 'unknown'}:{line_number or 0}",
                 tool="gitleaks",
                 rule=rule,
+                canonical_rule_id=canonical,
                 title=f"Hardcoded secret found ({rule})",
-                severity=Severity.CRITICAL,
+                severity=Severity.FIX_NOW,
                 confidence=Confidence.HIGH,
+                category=FindingCategory.SECRETS,
                 file=filename,
                 line=line_number,
+                end_line=end_line,
                 snippet=masked,
                 plain_explanation=(
                     f"{description} The value is shown only in part: {masked}. "
@@ -87,37 +123,65 @@ class GitleaksRunner:
     """Scan a folder for hardcoded credentials with Gitleaks."""
 
     name = "gitleaks"
+    version = "1"
+    rule_ids = ("vibecheck.secrets.hardcoded",)
 
-    def __init__(self, binary: str = "gitleaks", timeout: float = 120.0) -> None:
+    def __init__(self, binary: str = "gitleaks", timeout: float | None = None) -> None:
         self.binary = binary
         self.timeout = timeout
 
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        # --redact=0 keeps the value so it can be masked here with a short
-        # recognisable fragment. The raw value is never printed or stored.
-        command = [
-            self.binary,
-            "dir",
-            str(root),
-            "-f",
-            "json",
-            "-r",
-            "-",
-            "--no-banner",
-            "--exit-code",
-            "0",
-            "--log-level",
-            "error",
-            "--redact=0",
-        ]
-        return run_tool(
-            command,
-            lambda stdout: _parse_gitleaks_output(root, stdout),
-            timeout=self.timeout,
-        )
+    def applicability(self, context: RunnerContext) -> str | None:
+        return None
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
+    def run(self, context: RunnerContext) -> ToolResult:
+        missing = missing_binary_result(self.binary)
+        if missing is not None:
+            return missing
+        if not context.files.all_files:
+            return ToolResult(status=ScannerState.RAN)
+        config = context.config
+        # Gitleaks only accepts one directory target, so scan a private mirror
+        # of the snapshot instead of the raw target tree.
+        with snapshot_mirror(context) as mirror:
+            command = [
+                self.binary,
+                "dir",
+                str(mirror),
+                "-f",
+                "json",
+                "-r",
+                "-",
+                "--no-banner",
+                "--exit-code",
+                "0",
+                "--log-level",
+                "error",
+                "--redact=0",
+                "--config",
+                str(BUNDLED_CONFIG),
+            ]
+            return run_tool(
+                command,
+                cwd=mirror,
+                timeout=(
+                    self.timeout
+                    if self.timeout is not None
+                    else config.runner_timeout_seconds
+                ),
+                max_output_bytes=config.max_scanner_output_bytes,
+                deadline_monotonic=context.deadline_monotonic,
+                cancel_event=context.cancel_event,
+                parser=lambda data, root: _parse_gitleaks_output(
+                    root, data.decode("utf-8", errors="replace")
+                ),
+                allowed_paths=allowed_paths_for(context),
+            )
+
+    def run_with_status(self, target: RunnerContext | str | Path) -> ToolResult:
+        context = (
+            target if isinstance(target, RunnerContext) else context_for_root(target)
+        )
+        return self.run(context)
 
 
 gitleaks_runner = GitleaksRunner()

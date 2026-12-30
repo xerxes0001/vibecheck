@@ -1,0 +1,15 @@
+{
+  // Bun's text lockfile accepts comments.
+  "lockfileVersion": 0,
+  "workspaces": {
+    "": {
+      "dependencies": {
+        "react": "^18.2.0",
+      },
+    },
+  },
+  "packages": {
+    "lodash": ["lodash@4.17.21", "", {}, "sha512-example"],
+    "react": ["react@18.2.0", "", {}, "sha512-example"],
+  },
+}

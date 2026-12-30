@@ -6,8 +6,16 @@ import ast
 import re
 from pathlib import Path
 
-from vibecheck.checks.base import fix_prompt_for, iter_files, make_finding, parse_python
+from vibecheck.checks.base import (
+    CheckContext,
+    coerce_context,
+    fix_prompt_for,
+    make_finding,
+    parse_python,
+)
 from vibecheck.models import Confidence, Finding, Severity
+from vibecheck.redaction import redact_text
+from vibecheck.rules import get_rule
 
 _CORS_OPEN = re.compile(
     r"""cors\s*\(\s*\)|cors\s*\(\s*\{\s*(?:origin\s*:\s*["'*]["']|origin\s*:\s*true)""",
@@ -20,11 +28,17 @@ class DebugAndCorsCheck:
     """Report a debug switch left on, or a CORS policy that trusts everyone."""
 
     name = "debug-and-cors"
+    version = "2"
+    rule_ids = (
+        "vibecheck.quality.debug-enabled",
+        "vibecheck.auth.open-cors",
+    )
 
-    def run(self, root: str | Path) -> list[Finding]:
+    def run(self, target: CheckContext | str | Path) -> list[Finding]:
+        context = coerce_context(target)
         findings: list[Finding] = []
 
-        for source in iter_files(root, (".py",)):
+        for source in context.files.iter_text((".py",)):
             tree = parse_python(source)
             if tree is None:
                 continue
@@ -54,20 +68,25 @@ class DebugAndCorsCheck:
                                 )
                             )
 
-        for source in iter_files(root, (".js", ".jsx", ".ts", ".tsx")):
+        for source in context.files.iter_text((".js", ".jsx", ".ts", ".tsx", ".mts", ".cts")):
             for number, line in enumerate(source.text.splitlines(), start=1):
+                stripped = line.strip()
+                if stripped.startswith(("//", "*")):
+                    continue
                 if _CORS_OPEN.search(line):
                     location = f"{source.relative}:{number}"
                     findings.append(
                         make_finding(
                             check=self.name,
                             rule="cors-open",
+                            canonical_rule_id="vibecheck.auth.open-cors",
                             title="CORS is open to every origin",
-                            severity=Severity.MEDIUM,
+                            severity=Severity.FIX_SOON,
                             confidence=Confidence.HIGH,
                             file=source.relative,
                             line=number,
-                            snippet=line.strip()[:120],
+                            snippet=redact_text(line.strip()[:120]),
+                            symbol=f"cors:{number}",
                             explanation=(
                                 "cors() with no options, or with origin '*', lets any website "
                                 "call this API."
@@ -94,11 +113,14 @@ class DebugAndCorsCheck:
         return make_finding(
             check=self.name,
             rule="debug-enabled",
+            canonical_rule_id="vibecheck.quality.debug-enabled",
             title="Debug mode is switched on",
-            severity=Severity.MEDIUM,
+            severity=Severity.FIX_SOON,
             confidence=Confidence.HIGH,
             file=relative,
             line=line,
+            snippet=redact_text(f"{what}"),
+            symbol=f"debug:{line}",
             explanation=f"{what.capitalize()}, so the app shows internal detail to whoever uses it.",
             impact=(
                 "Visitors see file paths, settings and error pages, and on some setups the "
@@ -113,3 +135,15 @@ class DebugAndCorsCheck:
 
 
 debug_and_cors_check = DebugAndCorsCheck()
+CHECKS = (debug_and_cors_check,)
+RULE_METADATA = (
+    get_rule("vibecheck.quality.debug-enabled"),
+    get_rule("vibecheck.auth.open-cors"),
+)
+
+__all__ = [
+    "CHECKS",
+    "RULE_METADATA",
+    "DebugAndCorsCheck",
+    "debug_and_cors_check",
+]

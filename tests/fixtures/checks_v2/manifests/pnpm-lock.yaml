@@ -1,0 +1,19 @@
+lockfileVersion: '6.0'
+
+importers:
+  .:
+    dependencies:
+      '@scope/pkg':
+        specifier: ^1.0.0
+        version: 1.0.0
+      react:
+        specifier: ^18.2.0
+        version: 18.2.0
+
+packages:
+  /@scope/pkg@1.0.0:
+    resolution: {integrity: sha512-example}
+  /lodash@4.17.21:
+    resolution: {integrity: sha512-example}
+  /react@18.2.0:
+    resolution: {integrity: sha512-example}

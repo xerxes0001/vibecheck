@@ -2,58 +2,74 @@
 
 from __future__ import annotations
 
-import re
+import fnmatch
 from pathlib import Path
 
-from vibecheck.checks.base import fix_prompt_for, iter_files, make_finding
+from vibecheck.checks.base import (
+    CheckContext,
+    coerce_context,
+    fix_prompt_for,
+    make_finding,
+)
+from vibecheck.filesystem import FileIndex
+from vibecheck.graph.extractors.env import documented_env_names, extract_env_reads
 from vibecheck.models import Confidence, Finding, Severity
+from vibecheck.rules import get_rule
 
-# os.environ["X"] / os.environ.get("X") / os.getenv("X")
-_PY_ENV = re.compile(r"""(?:os\.environ(?:\.get)?\s*[\[(]\s*|os\.getenv\s*\(\s*)["']([A-Za-z_][A-Za-z0-9_]*)["']""")
-# process.env.X / process.env["X"]
-_JS_ENV = re.compile(r"""process\.env\.([A-Za-z_][A-Za-z0-9_]*)|process\.env\[\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*\]""")
+_EXAMPLE_FILES = (".env.example", ".env.sample", ".env.template")
 
 
-def _env_names_used(root: Path) -> dict[str, tuple[str, int]]:
-    """Environment variable names used in code, with where they were first seen."""
+def _example_names(files: FileIndex) -> set[str]:
+    return set(documented_env_names(files))
+
+
+def _env_names_used(files: FileIndex) -> list[tuple[str, str, int]]:
     used: dict[str, tuple[str, int]] = {}
-    for source in iter_files(root, (".py", ".js", ".jsx", ".ts", ".tsx")):
-        for number, line in enumerate(source.text.splitlines(), start=1):
-            for pattern in (_PY_ENV, _JS_ENV):
-                for match in pattern.finditer(line):
-                    name = match.group(1) or (match.group(2) if match.lastindex and match.lastindex > 1 else None)
-                    if name and name not in used:
-                        used[name] = (source.relative, number)
-    return used
+    for read in extract_env_reads(files):
+        used.setdefault(read.name, (read.file, read.line))
+    return [
+        (name, relative, line)
+        for name, (relative, line) in sorted(used.items())
+    ]
 
 
-def _example_names(root: Path) -> set[str]:
-    names: set[str] = set()
-    for filename in (".env.example", ".env.sample", ".env.template"):
-        path = root / filename
-        if not path.is_file():
+def _gitignore_covers_env(text: str) -> bool:
+    ignored = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
             continue
-        for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            names.add(line.split("=", 1)[0].strip())
-    return names
+        negated = line.startswith("!")
+        pattern = line[1:].strip() if negated else line
+        pattern = pattern.removeprefix("/")
+        matched = (
+            pattern in {".env", "*.env", ".env*", "**/.env"}
+            or fnmatch.fnmatchcase(".env", pattern)
+        )
+        if matched:
+            ignored = not negated
+    return ignored
 
 
 class EnvMissingFromExampleCheck:
     """Check 7: a variable the code reads is not in .env.example."""
 
     name = "env-missing-from-example"
+    version = "2"
+    rule_ids = ("vibecheck.quality.undocumented-env",)
 
-    def run(self, root: str | Path) -> list[Finding]:
-        root_path = Path(root)
-        if not any((root_path / name).is_file() for name in (".env.example", ".env.sample", ".env.template")):
+    def run(self, target: CheckContext | str | Path) -> list[Finding]:
+        context = coerce_context(target)
+        has_example = any(
+            Path(source.relative).name in _EXAMPLE_FILES
+            for source in context.files.all_files
+        )
+        if not has_example:
             return []
 
-        documented = _example_names(root_path)
+        documented = _example_names(context.files)
         findings: list[Finding] = []
-        for name, (relative, line) in sorted(_env_names_used(root_path).items()):
+        for name, relative, line in _env_names_used(context.files):
             if name in documented:
                 continue
             location = f"{relative}:{line}"
@@ -61,11 +77,14 @@ class EnvMissingFromExampleCheck:
                 make_finding(
                     check=self.name,
                     rule="env-not-documented",
+                    canonical_rule_id="vibecheck.quality.undocumented-env",
                     title=f"{name} is read but not listed in .env.example",
-                    severity=Severity.MEDIUM,
+                    severity=Severity.FIX_SOON,
                     confidence=Confidence.HIGH,
                     file=relative,
                     line=line,
+                    snippet=f"environment variable {name}",
+                    symbol=name,
                     explanation=(
                         f"The code reads the environment variable {name}, but .env.example "
                         "does not list it."
@@ -88,50 +107,49 @@ class EnvNotIgnoredCheck:
     """Check 8: a real .env file exists and git would commit it."""
 
     name = "env-not-ignored"
+    version = "2"
+    rule_ids = ("vibecheck.secrets.unignored-env-file",)
 
-    def run(self, root: str | Path) -> list[Finding]:
-        root_path = Path(root)
-        env_file = root_path / ".env"
-        if not env_file.is_file():
+    def run(self, target: CheckContext | str | Path) -> list[Finding]:
+        context = coerce_context(target)
+        if not any(source.relative == ".env" for source in context.files.all_files):
             return []
 
-        gitignore = root_path / ".gitignore"
-        patterns: set[str] = set()
-        if gitignore.is_file():
-            patterns = {
-                line.strip()
-                for line in gitignore.read_text(encoding="utf-8", errors="replace").splitlines()
-                if line.strip() and not line.strip().startswith("#")
-            }
-
-        covered = any(
-            pattern in {".env", "/.env", "*.env", ".env*", "*/.env"}
-            for pattern in patterns
+        gitignore = next(
+            (
+                source.text
+                for source in context.files.all_files
+                if source.relative == ".gitignore"
+            ),
+            "",
         )
-        if covered:
+        if _gitignore_covers_env(gitignore):
             return []
 
         return [
             make_finding(
                 check=self.name,
                 rule="env-not-ignored",
+                canonical_rule_id="vibecheck.secrets.unignored-env-file",
                 title="A .env file exists but git would commit it",
-                severity=Severity.CRITICAL,
+                severity=Severity.FIX_NOW,
                 confidence=Confidence.HIGH,
                 file=".gitignore",
                 line=None,
+                snippet=".env is not ignored by .gitignore",
+                symbol=".env",
                 explanation=(
                     "There is a .env file in the project and .gitignore does not exclude it, "
                     "so the next commit can publish every secret inside it."
                 ),
                 impact=(
-                    "Once pushed, the values are in the repository history. Even deleting the "
-                    "file later leaves them readable to anyone with the repo."
+                    "Once pushed, the values are in the repository history. Even deleting "
+                    "the file later leaves them readable to anyone with the repo."
                 ),
                 fix_prompt=fix_prompt_for(
                     ".gitignore",
-                    "add a .env line so the file is never committed, then check git status to "
-                    "confirm it is no longer listed.",
+                    "add a .env line so the file is never committed, then check git status "
+                    "to confirm it is no longer listed.",
                 ),
             )
         ]
@@ -139,3 +157,17 @@ class EnvNotIgnoredCheck:
 
 env_missing_from_example_check = EnvMissingFromExampleCheck()
 env_not_ignored_check = EnvNotIgnoredCheck()
+CHECKS = (env_missing_from_example_check, env_not_ignored_check)
+RULE_METADATA = (
+    get_rule("vibecheck.quality.undocumented-env"),
+    get_rule("vibecheck.secrets.unignored-env-file"),
+)
+
+__all__ = [
+    "CHECKS",
+    "RULE_METADATA",
+    "EnvMissingFromExampleCheck",
+    "EnvNotIgnoredCheck",
+    "env_missing_from_example_check",
+    "env_not_ignored_check",
+]

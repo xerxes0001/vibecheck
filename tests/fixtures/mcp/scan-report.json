@@ -1,0 +1,131 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-26T00:00:00Z",
+  "target": ".",
+  "profile": {
+    "root": ".",
+    "languages": ["python", "javascript"],
+    "frameworks": [],
+    "package_files": ["requirements.txt"],
+    "is_git_repo": true,
+    "file_count": 12,
+    "ignored_count": 2,
+    "total_bytes": 1024,
+    "warnings": []
+  },
+  "findings": [
+    {
+      "id": "vc_0123456789abcdef",
+      "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "tool": "vibecheck",
+      "rule": "hardcoded-secret",
+      "canonical_rule_id": "vibecheck.secrets.hardcoded",
+      "title": "Hardcoded secret",
+      "severity": "fix_now",
+      "confidence": "high",
+      "category": "secrets",
+      "file": "src/config.py",
+      "line": 3,
+      "end_line": 5,
+      "snippet": "API_KEY = \"AKIA************B3VC\"",
+      "symbol": "API_KEY",
+      "plain_explanation": "A credential is written directly in the code.",
+      "what_could_happen": "Anyone who can read the repository can use the key.",
+      "fix_prompt": "Load the value from an environment variable."
+    },
+    {
+      "id": "vc_1111111111111111",
+      "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+      "tool": "semgrep",
+      "rule": "javascript.cors-open",
+      "canonical_rule_id": "vibecheck.auth.open-cors",
+      "title": "CORS is open to every origin",
+      "severity": "fix_soon",
+      "confidence": "high",
+      "category": "auth",
+      "file": "./api/server.js",
+      "line": 10,
+      "end_line": 10,
+      "snippet": "app.use(cors())",
+      "symbol": null,
+      "plain_explanation": "The API allows requests from any website.",
+      "what_could_happen": "Another site can call the API with a visitor session.",
+      "fix_prompt": "List the origins that are actually allowed."
+    },
+    {
+      "id": "vc_2222222222222222",
+      "fingerprint": "2222222222222222222222222222222222222222222222222222222222222222",
+      "tool": "vibecheck",
+      "rule": "placeholder-marker",
+      "canonical_rule_id": "vibecheck.quality.placeholder",
+      "title": "Placeholder left in the code",
+      "severity": "minor",
+      "confidence": "medium",
+      "category": "quality",
+      "file": null,
+      "line": null,
+      "end_line": null,
+      "snippet": "",
+      "symbol": null,
+      "plain_explanation": "A note or marker such as TODO was left where the real work should be.",
+      "what_could_happen": "The feature looks finished but this part does nothing.",
+      "fix_prompt": "Replace the placeholder with the real logic."
+    }
+  ],
+  "scanner_statuses": [
+    {
+      "name": "gitleaks",
+      "kind": "external",
+      "status": "missing",
+      "reason": "gitleaks not found",
+      "duration_ms": 1,
+      "findings_count": 0,
+      "fallback_for": null,
+      "version": null,
+      "output_truncated": false
+    },
+    {
+      "name": "ruff",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 12,
+      "findings_count": 0,
+      "fallback_for": null,
+      "version": "0.8.6",
+      "output_truncated": false
+    }
+  ],
+  "readiness": {
+    "state": "DO NOT DEPLOY — CRITICAL LEAKS",
+    "label": "DO NOT DEPLOY — CRITICAL LEAKS",
+    "reasons": ["1 fix-now issue, including 1 leaked secret"],
+    "fix_now_count": 1,
+    "fix_soon_count": 1,
+    "critical_secret_count": 1,
+    "incomplete": true
+  },
+  "summary": {
+    "total": 3,
+    "fix_now": 1,
+    "fix_soon": 1,
+    "minor": 1,
+    "high_confidence": 2,
+    "scanners_ran": 1,
+    "scanners_missing": 1,
+    "scanners_failed": 0,
+    "scanners_skipped": 0,
+    "scanners_timed_out": 0,
+    "incomplete": true
+  },
+  "ai": {
+    "requested": false,
+    "dry_run": false,
+    "status": "disabled",
+    "provider": null,
+    "model": null,
+    "files_considered": 0,
+    "token_estimate": 0,
+    "reason": ""
+  }
+}

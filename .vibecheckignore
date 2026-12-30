@@ -1,0 +1,8 @@
+# Intentionally vulnerable fixtures, samples, and design-example documents
+# are used to exercise the checks; they are not production code.
+tests/
+samples/
+docs/plans/
+
+# Local developer worktrees contain generated checkout copies.
+.worktrees/

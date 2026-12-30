@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "slug": "idor-invoice",
+      "category": "auth",
+      "title": "Invoice lookup does not verify ownership",
+      "severity": "fix_now",
+      "confidence": "high",
+      "file": "app.py",
+      "line": 4,
+      "end_line": 5,
+      "snippet": "invoice = load_invoice(invoice_id)",
+      "explanation": "The route loads an invoice using only an untrusted id.",
+      "impact": "A signed-in user can read another customer's invoice.",
+      "remediation": "Query by both invoice id and the authenticated user id."
+    }
+  ]
+}

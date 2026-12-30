@@ -1,0 +1,524 @@
+{
+  "schema_version": "2.0",
+  "platform": "linux",
+  "offline": true,
+  "scanners": [
+    {
+      "name": "bandit",
+      "binary": "bandit",
+      "installed": false,
+      "version": null,
+      "install_command": "pipx install bandit",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "pipx install bandit"
+        },
+        {
+          "os": "macos",
+          "command": "brew install bandit"
+        },
+        {
+          "os": "windows",
+          "command": "pipx install bandit"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.deploy.shell-injection",
+        "vibecheck.deploy.sql-injection",
+        "vibecheck.secrets.hardcoded",
+        "vibecheck.quality.debug-enabled"
+      ],
+      "note": ""
+    },
+    {
+      "name": "eslint",
+      "binary": "eslint",
+      "installed": false,
+      "version": null,
+      "install_command": "npm install -g eslint",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "npm install -g eslint"
+        },
+        {
+          "os": "macos",
+          "command": "brew install eslint"
+        },
+        {
+          "os": "windows",
+          "command": "npm install -g eslint"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.quality.swallowed-error",
+        "vibecheck.quality.empty-function",
+        "vibecheck.auth.open-cors"
+      ],
+      "note": ""
+    },
+    {
+      "name": "gitleaks",
+      "binary": "gitleaks",
+      "installed": false,
+      "version": null,
+      "install_command": "go install github.com/gitleaks/gitleaks/v8@v8.30.1",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "go install github.com/gitleaks/gitleaks/v8@v8.30.1"
+        },
+        {
+          "os": "macos",
+          "command": "brew install gitleaks"
+        },
+        {
+          "os": "windows",
+          "command": "winget install zricethezav.gitleaks"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.secrets.hardcoded",
+        "vibecheck.secrets.client-exposure",
+        "vibecheck.secrets.unignored-env-file",
+        "vibecheck.deploy.secret-in-build-arg"
+      ],
+      "note": ""
+    },
+    {
+      "name": "npm",
+      "binary": "npm",
+      "installed": false,
+      "version": null,
+      "install_command": "sudo apt-get install -y nodejs npm",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "sudo apt-get install -y nodejs npm"
+        },
+        {
+          "os": "macos",
+          "command": "brew install node"
+        },
+        {
+          "os": "windows",
+          "command": "winget install OpenJS.NodeJS.LTS"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.supply-chain.nonexistent-package",
+        "vibecheck.supply-chain.typosquat",
+        "vibecheck.supply-chain.new-package"
+      ],
+      "note": "Node.js also supplies npm audit."
+    },
+    {
+      "name": "npm-audit",
+      "binary": "npm",
+      "installed": false,
+      "version": null,
+      "install_command": "sudo apt-get install -y nodejs npm",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "sudo apt-get install -y nodejs npm"
+        },
+        {
+          "os": "macos",
+          "command": "brew install node"
+        },
+        {
+          "os": "windows",
+          "command": "winget install OpenJS.NodeJS.LTS"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.supply-chain.nonexistent-package",
+        "vibecheck.supply-chain.new-package",
+        "vibecheck.supply-chain.typosquat",
+        "vibecheck.quality.undeclared-import"
+      ],
+      "note": "Runs as npm audit against an existing package-lock.json."
+    },
+    {
+      "name": "pip-audit",
+      "binary": "pip-audit",
+      "installed": false,
+      "version": null,
+      "install_command": "pipx install pip-audit",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "pipx install pip-audit"
+        },
+        {
+          "os": "macos",
+          "command": "brew install pip-audit"
+        },
+        {
+          "os": "windows",
+          "command": "pipx install pip-audit"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.supply-chain.nonexistent-package",
+        "vibecheck.supply-chain.new-package",
+        "vibecheck.supply-chain.typosquat",
+        "vibecheck.quality.undeclared-import"
+      ],
+      "note": ""
+    },
+    {
+      "name": "ruff",
+      "binary": "ruff",
+      "installed": false,
+      "version": null,
+      "install_command": "pipx install ruff",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "pipx install ruff"
+        },
+        {
+          "os": "macos",
+          "command": "brew install ruff"
+        },
+        {
+          "os": "windows",
+          "command": "winget install --id astral-sh.ruff"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.quality.empty-function",
+        "vibecheck.quality.placeholder",
+        "vibecheck.quality.swallowed-error",
+        "vibecheck.quality.undeclared-import"
+      ],
+      "note": ""
+    },
+    {
+      "name": "semgrep",
+      "binary": "semgrep",
+      "installed": false,
+      "version": null,
+      "install_command": "pipx install semgrep",
+      "install_hints": [
+        {
+          "os": "linux",
+          "command": "pipx install semgrep"
+        },
+        {
+          "os": "macos",
+          "command": "brew install semgrep"
+        },
+        {
+          "os": "windows",
+          "command": "pipx install semgrep"
+        }
+      ],
+      "fallback_rule_ids": [
+        "vibecheck.deploy.shell-injection",
+        "vibecheck.deploy.sql-injection",
+        "vibecheck.deploy.path-traversal",
+        "vibecheck.auth.open-cors",
+        "vibecheck.quality.debug-enabled"
+      ],
+      "note": ""
+    }
+  ],
+  "builtin_coverage": [
+    {
+      "id": "vibecheck.auth.insecure-cookie",
+      "title": "Insecure cookie settings",
+      "category": "auth",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.auth.jwt-verification-disabled",
+      "title": "JWT signature check disabled",
+      "category": "auth",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.auth.localhost-api-url",
+      "title": "Localhost API URL left in frontend code",
+      "category": "auth",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.auth.mock-bypass",
+      "title": "Mock authentication bypass",
+      "category": "auth",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.auth.open-cors",
+      "title": "CORS is open to every origin",
+      "category": "auth",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.auth.unprotected-ai-route",
+      "title": "Paid AI endpoint has no authentication",
+      "category": "auth",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.auth.unprotected-mutating-route",
+      "title": "Mutating endpoint has no authentication",
+      "category": "auth",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.baas.missing-rls",
+      "title": "Table has no row-level security",
+      "category": "baas",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.baas.open-rules",
+      "title": "Database or storage rules are open",
+      "category": "baas",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.baas.permissive-write-policy",
+      "title": "Write policy allows every row",
+      "category": "baas",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.deploy.chmod-777",
+      "title": "World-writable permissions",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.deploy.non-root-container",
+      "title": "Container runs as root",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.deploy.path-traversal",
+      "title": "Unchecked file path join",
+      "category": "quality",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.deploy.secret-in-build-arg",
+      "title": "Secret passed as a build argument",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.deploy.shell-injection",
+      "title": "Shell command built from untrusted input",
+      "category": "quality",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.deploy.sql-injection",
+      "title": "SQL built from untrusted input",
+      "category": "quality",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.deploy.unpinned-base-image",
+      "title": "Base image is not pinned",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.architecture.circular-dependency",
+      "title": "Modules form a circular dependency",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.architecture.god-module",
+      "title": "Module has too many responsibilities",
+      "category": "quality",
+      "severity": "minor"
+    },
+    {
+      "id": "vibecheck.lens.architecture.orphan-module",
+      "title": "Module is not connected to the application",
+      "category": "quality",
+      "severity": "minor"
+    },
+    {
+      "id": "vibecheck.lens.boundaries.client-direct-db-import",
+      "title": "Client code accesses the database directly",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.lens.boundaries.inconsistent-route-auth",
+      "title": "Mutating route is inconsistent with protected routes",
+      "category": "auth",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.boundaries.unbounded-list-query",
+      "title": "Unbounded list query on a collection route",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.ops.missing-dockerignore",
+      "title": "Docker build context is not filtered",
+      "category": "quality",
+      "severity": "minor"
+    },
+    {
+      "id": "vibecheck.lens.ops.missing-lockfile",
+      "title": "Dependency lockfile is missing",
+      "category": "supply_chain",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.ops.unstructured-server-logging",
+      "title": "Server logging is unstructured",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.reliability.missing-error-boundary",
+      "title": "Multi-page UI has no error boundary",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.lens.reliability.missing-healthcheck",
+      "title": "Deployment has no health check route",
+      "category": "quality",
+      "severity": "minor"
+    },
+    {
+      "id": "vibecheck.lens.reliability.missing-outbound-timeout",
+      "title": "Outbound request has no timeout",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.debug-enabled",
+      "title": "Debug mode is switched on",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.empty-function",
+      "title": "Function does nothing",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.orphan-api-route",
+      "title": "Frontend calls an API route that does not exist",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.placeholder",
+      "title": "Placeholder left in the code",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.swallowed-error",
+      "title": "Error is silently swallowed",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.undeclared-import",
+      "title": "Imported package is not declared",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.quality.undocumented-env",
+      "title": "Environment variable not documented",
+      "category": "quality",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.secrets.client-exposure",
+      "title": "Secret exposed in client-side code",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.secrets.hardcoded",
+      "title": "Hardcoded secret",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.secrets.unignored-env-file",
+      "title": "Environment file is not ignored",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.supply-chain.new-package",
+      "title": "Very new package",
+      "category": "supply_chain",
+      "severity": "fix_soon"
+    },
+    {
+      "id": "vibecheck.supply-chain.nonexistent-package",
+      "title": "Package does not exist",
+      "category": "supply_chain",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.supply-chain.typosquat",
+      "title": "Possible look-alike package name",
+      "category": "supply_chain",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.verify.added-suppression",
+      "title": "Suppression added to hide a finding",
+      "category": "quality",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.verify.moved-secret",
+      "title": "Secret moved instead of removed",
+      "category": "secrets",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.verify.swallowed-exception",
+      "title": "Exception newly swallowed",
+      "category": "quality",
+      "severity": "fix_now"
+    },
+    {
+      "id": "vibecheck.verify.test-sabotage",
+      "title": "Test weakened or disabled",
+      "category": "quality",
+      "severity": "fix_now"
+    }
+  ],
+  "limits": {
+    "concurrency": 4,
+    "runner_timeout_seconds": 120.0,
+    "scan_timeout_seconds": 600.0,
+    "max_files": 50000,
+    "max_file_bytes": 1048576,
+    "max_total_file_bytes": 104857600,
+    "max_scanner_output_bytes": 10485760,
+    "ai_max_files": 20,
+    "cache_enabled": true
+  },
+  "summary": {
+    "installed": 0,
+    "missing": 8,
+    "total": 8
+  }
+}

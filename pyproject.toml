@@ -4,8 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vibecheck"
-version = "0.1.0"
-description = "Friendly security and code-quality checks for vibe-coded projects"
+version = "2.2.1"
+description = "Read-only security, quality, and anti-cheat checks for vibe-coded projects"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "click==8.1.8",
@@ -19,11 +20,41 @@ vibecheck = "vibecheck.cli:main"
 dev = [
     "pytest==8.3.4",
     "ruff==0.8.6",
-    "bandit==1.9.4",
+]
+ai = []
+mcp = []
+
+[project.urls]
+Homepage = "https://github.com/MaxwithU19/vibecheck"
+Repository = "https://github.com/MaxwithU19/vibecheck"
+Issues = "https://github.com/MaxwithU19/vibecheck/issues"
+Changelog = "https://github.com/MaxwithU19/vibecheck/blob/main/CHANGELOG.md"
+Demo = "https://maxwithu19.github.io/vibecheck/"
+
+[tool.hatch.build]
+artifacts = [
+    "src/vibecheck/rules/*.yml",
+    "src/vibecheck/rules/*.mjs",
+    "src/vibecheck/runners/*.toml",
+    "src/vibecheck/schemas/*.json",
+    "src/vibecheck/checks/typosquat_data*",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vibecheck"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/samples",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/Dockerfile",
+    "/pyproject.toml",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -32,3 +63,4 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+exclude = ["tests/fixtures"]

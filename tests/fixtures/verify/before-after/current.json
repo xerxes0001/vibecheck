@@ -1,0 +1,32 @@
+[
+  {
+    "tool": "vibecheck",
+    "rule": "swallowed-error",
+    "canonical_rule_id": "vibecheck.quality.swallowed-error",
+    "title": "An exception is silently swallowed",
+    "severity": "fix_soon",
+    "confidence": "high",
+    "category": "quality",
+    "file": "app.py",
+    "line": 5,
+    "snippet": "except ValueError:",
+    "plain_explanation": "Errors are ignored.",
+    "what_could_happen": "Failures become invisible.",
+    "fix_prompt": "Handle or re-raise the error."
+  },
+  {
+    "tool": "vibecheck",
+    "rule": "hardcoded-secret",
+    "canonical_rule_id": "vibecheck.secrets.hardcoded",
+    "title": "A secret is hardcoded",
+    "severity": "fix_now",
+    "confidence": "high",
+    "category": "secrets",
+    "file": "new_issue.py",
+    "line": 1,
+    "snippet": "AKIA************B3VC",
+    "plain_explanation": "A secret is in code.",
+    "what_could_happen": "Anyone can use it.",
+    "fix_prompt": "Load it from the environment."
+  }
+]

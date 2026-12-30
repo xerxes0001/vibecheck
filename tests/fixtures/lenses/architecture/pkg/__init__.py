@@ -1,0 +1,1 @@
+"""Architecture lens fixture package."""

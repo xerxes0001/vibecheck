@@ -1,0 +1,89 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "target": ".",
+  "profile": {
+    "root": ".",
+    "languages": ["python"],
+    "frameworks": [],
+    "package_files": [],
+    "is_git_repo": true,
+    "file_count": 2,
+    "ignored_count": 0,
+    "total_bytes": 128,
+    "warnings": []
+  },
+  "findings": [
+    {
+      "id": "vc_1111111111111111",
+      "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+      "tool": "vibecheck",
+      "rule": "hardcoded-secret",
+      "canonical_rule_id": "vibecheck.secrets.hardcoded",
+      "title": "A DB_PASSWORD is written into the code",
+      "severity": "fix_now",
+      "confidence": "high",
+      "category": "secrets",
+      "file": "config.py",
+      "line": 3,
+      "end_line": null,
+      "snippet": "AKIA************B3VC",
+      "symbol": null,
+      "plain_explanation": "A credential is written directly in the code.",
+      "what_could_happen": "Anyone who can read the repository can use the key.",
+      "fix_prompt": "Load the value from an environment variable instead."
+    },
+    {
+      "id": "vc_2222222222222222",
+      "fingerprint": "2222222222222222222222222222222222222222222222222222222222222222",
+      "tool": "vibecheck",
+      "rule": "swallowed-error",
+      "canonical_rule_id": "vibecheck.quality.swallowed-error",
+      "title": "An exception is silently swallowed",
+      "severity": "fix_soon",
+      "confidence": "high",
+      "category": "quality",
+      "file": "app.py",
+      "line": 12,
+      "end_line": 13,
+      "snippet": "",
+      "symbol": null,
+      "plain_explanation": "Errors are ignored.",
+      "what_could_happen": "Real failures disappear silently.",
+      "fix_prompt": "Handle or re-raise the error."
+    }
+  ],
+  "scanner_statuses": [],
+  "readiness": {
+    "state": "FIX BEFORE LAUNCH",
+    "label": "FIX BEFORE LAUNCH",
+    "reasons": ["1 fix_now finding"],
+    "fix_now_count": 1,
+    "fix_soon_count": 1,
+    "critical_secret_count": 1,
+    "incomplete": false
+  },
+  "summary": {
+    "total": 2,
+    "fix_now": 1,
+    "fix_soon": 1,
+    "minor": 0,
+    "high_confidence": 2,
+    "scanners_ran": 0,
+    "scanners_missing": 0,
+    "scanners_failed": 0,
+    "scanners_skipped": 0,
+    "scanners_timed_out": 0,
+    "incomplete": false
+  },
+  "ai": {
+    "requested": false,
+    "dry_run": false,
+    "status": "disabled",
+    "provider": null,
+    "model": null,
+    "files_considered": 0,
+    "token_estimate": 0,
+    "reason": ""
+  }
+}

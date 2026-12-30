@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from vibecheck.models import ScannerState
 from vibecheck.runners.npm_audit import NpmAuditRunner, _parse_npm_audit_output
 
 AUDIT_JSON = json.dumps(
@@ -39,7 +40,7 @@ def test_parser_reports_each_advisory_with_its_fix():
     finding = findings[0]
     assert finding.tool == "npm-audit"
     assert finding.rule == "GHSA-35JH-R3H4-6JHM"
-    assert finding.severity.value == "high"
+    assert finding.severity.value == "fix_now"
     assert "4.17.21" in finding.fix_prompt
     assert "lodash" in finding.title
 
@@ -62,7 +63,7 @@ def test_indirect_vulnerability_without_via_objects_still_reports():
     findings = _parse_npm_audit_output("/project", payload)
 
     assert len(findings) == 1
-    assert findings[0].severity.value == "critical"
+    assert findings[0].severity.value == "fix_now"
     assert "no fixed version" in findings[0].fix_prompt
 
 
@@ -71,8 +72,8 @@ def test_skipped_without_a_lockfile(tmp_path):
 
     result = NpmAuditRunner().run_with_status(tmp_path)
 
-    assert result.status == "skipped"
-    assert result.findings == []
+    assert result.status is ScannerState.SKIPPED
+    assert result.findings == ()
 
 
 def test_empty_output_is_an_error_not_a_clean_result(tmp_path):

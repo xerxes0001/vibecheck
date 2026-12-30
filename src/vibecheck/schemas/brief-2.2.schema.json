@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vibecheck.dev/schemas/brief-2.2.schema.json",
+  "title": "VibeCheck BriefReport 2.2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "target",
+    "mode",
+    "ai_enriched",
+    "ai_status",
+    "overview",
+    "flows",
+    "reading_tour",
+    "posture",
+    "questions",
+    "mermaid",
+    "excluded_symbols",
+    "excluded_routes",
+    "ai_sections",
+    "warnings",
+    "incomplete"
+  ],
+  "properties": {
+    "schema_version": {"type": "string", "const": "2.2"},
+    "generated_at": {
+      "anyOf": [
+        {"type": "string", "const": ""},
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        }
+      ]
+    },
+    "target": {"type": "string"},
+    "mode": {"$ref": "#/$defs/mode"},
+    "ai_enriched": {"type": "boolean"},
+    "ai_status": {"$ref": "#/$defs/aiBriefStatus"},
+    "overview": {"$ref": "#/$defs/systemOverview"},
+    "flows": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {"$ref": "#/$defs/flowWalkthrough"}
+    },
+    "reading_tour": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {"$ref": "#/$defs/readingTourStep"}
+    },
+    "posture": {"$ref": "#/$defs/engineeringPosture"},
+    "questions": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {"$ref": "#/$defs/studyQuestion"}
+    },
+    "mermaid": {"type": "string", "maxLength": 40000},
+    "excluded_symbols": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {"type": "string"}
+    },
+    "excluded_routes": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {"type": "string"}
+    },
+    "ai_sections": {"$ref": "#/$defs/aiSections"},
+    "warnings": {
+      "type": "array",
+      "maxItems": 25,
+      "items": {"type": "string"}
+    },
+    "incomplete": {"type": "boolean"}
+  },
+  "$defs": {
+    "mode": {
+      "type": "string",
+      "enum": ["overview", "interview", "review"]
+    },
+    "aiState": {
+      "type": "string",
+      "enum": ["disabled", "dry_run", "completed", "failed", "skipped"]
+    },
+    "severity": {
+      "anyOf": [
+        {"type": "string", "enum": ["fix_now", "fix_soon", "minor"]},
+        {"type": "null"}
+      ]
+    },
+    "layer": {
+      "type": "string",
+      "enum": ["client", "api", "logic", "data", "external", "infra"]
+    },
+    "lensStatus": {
+      "type": "string",
+      "enum": ["pass", "warn", "needs_work"]
+    },
+    "deployState": {
+      "type": "string",
+      "enum": [
+        "READY TO SHIP",
+        "FIX BEFORE LAUNCH",
+        "DO NOT DEPLOY — CRITICAL LEAKS"
+      ]
+    },
+    "studyTopic": {
+      "type": "string",
+      "enum": [
+        "architecture",
+        "data_flow",
+        "security",
+        "failure_modes",
+        "tradeoffs",
+        "operations"
+      ]
+    },
+    "studyDifficulty": {
+      "type": "string",
+      "enum": ["core", "deep_dive", "curveball"]
+    },
+    "questionSource": {
+      "type": "string",
+      "enum": ["deterministic", "ai"]
+    },
+    "deployReadiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "label",
+        "reasons",
+        "fix_now_count",
+        "fix_soon_count",
+        "critical_secret_count",
+        "incomplete"
+      ],
+      "properties": {
+        "state": {"$ref": "#/$defs/deployState"},
+        "label": {"type": "string"},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "fix_now_count": {"type": "integer", "minimum": 0},
+        "fix_soon_count": {"type": "integer", "minimum": 0},
+        "critical_secret_count": {"type": "integer", "minimum": 0},
+        "incomplete": {"type": "boolean"}
+      }
+    },
+    "lensScorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lens",
+        "title",
+        "status",
+        "score",
+        "finding_count",
+        "fix_now",
+        "fix_soon",
+        "minor",
+        "rationale",
+        "top_rules"
+      ],
+      "properties": {
+        "lens": {"type": "string"},
+        "title": {"type": "string"},
+        "status": {"$ref": "#/$defs/lensStatus"},
+        "score": {"type": "integer", "minimum": 0},
+        "finding_count": {"type": "integer", "minimum": 0},
+        "fix_now": {"type": "integer", "minimum": 0},
+        "fix_soon": {"type": "integer", "minimum": 0},
+        "minor": {"type": "integer", "minimum": 0},
+        "rationale": {"type": "string"},
+        "top_rules": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "aiBriefStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "dry_run",
+        "state",
+        "provider",
+        "model",
+        "files_considered",
+        "token_estimate",
+        "reason",
+        "dropped_references",
+        "warnings"
+      ],
+      "properties": {
+        "requested": {"type": "boolean"},
+        "dry_run": {"type": "boolean"},
+        "state": {"$ref": "#/$defs/aiState"},
+        "provider": {
+          "anyOf": [{"type": "string"}, {"type": "null"}]
+        },
+        "model": {
+          "anyOf": [{"type": "string"}, {"type": "null"}]
+        },
+        "files_considered": {"type": "integer", "minimum": 0},
+        "token_estimate": {"type": "integer", "minimum": 0},
+        "reason": {"type": "string"},
+        "dropped_references": {"type": "integer", "minimum": 0},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "systemOverview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stack",
+        "architecture_pattern",
+        "layer_inventory",
+        "entrypoints",
+        "external_services",
+        "env_contract_summary",
+        "elevator_pitch"
+      ],
+      "properties": {
+        "stack": {"type": "array", "items": {"type": "string"}},
+        "architecture_pattern": {"type": "string"},
+        "layer_inventory": {"type": "array", "items": {"type": "string"}},
+        "entrypoints": {"type": "array", "items": {"type": "string"}},
+        "external_services": {"type": "array", "items": {"type": "string"}},
+        "env_contract_summary": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "elevator_pitch": {"type": "string"}
+      }
+    },
+    "flowWalkthrough": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "entry",
+        "exit",
+        "method",
+        "path",
+        "steps",
+        "auth_status",
+        "env_vars",
+        "risks",
+        "risk"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "title": {"type": "string"},
+        "entry": {"type": "string"},
+        "exit": {"type": "string"},
+        "method": {"type": "string"},
+        "path": {"type": "string"},
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "auth_status": {
+          "type": "string",
+          "enum": ["guarded", "unguarded", "unknown"]
+        },
+        "env_vars": {"type": "array", "items": {"type": "string"}},
+        "risks": {"type": "array", "items": {"type": "string"}},
+        "risk": {"$ref": "#/$defs/severity"}
+      }
+    },
+    "readingTourStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "file",
+        "layer",
+        "why_read_first",
+        "what_it_owns",
+        "upstream_callers",
+        "downstream_targets",
+        "env_vars",
+        "key_risks",
+        "check_understanding_prompt"
+      ],
+      "properties": {
+        "step": {"type": "integer", "minimum": 0},
+        "file": {"type": "string"},
+        "layer": {"$ref": "#/$defs/layer"},
+        "why_read_first": {"type": "string"},
+        "what_it_owns": {"type": "string"},
+        "upstream_callers": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "downstream_targets": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "env_vars": {"type": "array", "items": {"type": "string"}},
+        "key_risks": {"type": "array", "items": {"type": "string"}},
+        "check_understanding_prompt": {"type": "string"}
+      }
+    },
+    "engineeringPosture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deploy_readiness",
+        "lens_scorecards",
+        "strengths",
+        "gaps",
+        "next_steps"
+      ],
+      "properties": {
+        "deploy_readiness": {"$ref": "#/$defs/deployReadiness"},
+        "lens_scorecards": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {"$ref": "#/$defs/lensScorecard"}
+        },
+        "strengths": {"type": "array", "items": {"type": "string"}},
+        "gaps": {"type": "array", "items": {"type": "string"}},
+        "next_steps": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "studyQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "topic",
+        "difficulty",
+        "grounded_files",
+        "grounded_routes",
+        "question",
+        "what_it_tests",
+        "model_answer",
+        "honest_gap_note",
+        "follow_up",
+        "source"
+      ],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "topic": {"$ref": "#/$defs/studyTopic"},
+        "difficulty": {"$ref": "#/$defs/studyDifficulty"},
+        "grounded_files": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "grounded_routes": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "question": {"type": "string"},
+        "what_it_tests": {"type": "string"},
+        "model_answer": {"type": "string"},
+        "honest_gap_note": {"type": "string"},
+        "follow_up": {"type": "string"},
+        "source": {"$ref": "#/$defs/questionSource"}
+      }
+    },
+    "aiSections": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "overview": {"type": "string", "maxLength": 4000},
+        "interview": {"type": "string", "maxLength": 4000},
+        "review": {"type": "string", "maxLength": 4000}
+      }
+    }
+  }
+}

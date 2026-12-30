@@ -1,0 +1,10 @@
+lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      !!python/object/apply:os.system ["touch /tmp/vibecheck-yaml-must-not-run"]
+        specifier: 1.0.0
+        version: 1.0.0
+packages:
+  !!binary SGVsbG8=:
+    resolution: {integrity: unsafe}

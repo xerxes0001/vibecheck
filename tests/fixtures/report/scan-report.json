@@ -1,0 +1,233 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-26T00:00:00Z",
+  "target": ".",
+  "profile": {
+    "root": ".",
+    "languages": [
+      "python"
+    ],
+    "frameworks": [
+      "flask"
+    ],
+    "package_files": [
+      "requirements.txt"
+    ],
+    "is_git_repo": true,
+    "file_count": 12,
+    "ignored_count": 2,
+    "total_bytes": 2048,
+    "warnings": []
+  },
+  "findings": [
+    {
+      "id": "vc_0123456789abcdef",
+      "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "tool": "vibecheck",
+      "rule": "hardcoded-secret",
+      "canonical_rule_id": "vibecheck.secrets.hardcoded",
+      "title": "Hardcoded secret",
+      "severity": "fix_now",
+      "confidence": "high",
+      "category": "secrets",
+      "file": "config.py",
+      "line": 3,
+      "end_line": 3,
+      "snippet": "API_KEY = \"AKIA************B3VC\"",
+      "symbol": "API_KEY",
+      "plain_explanation": "A credential is written directly in the code.",
+      "what_could_happen": "Anyone who can read the repository can use the key.",
+      "fix_prompt": "In config.py near line 3, load the value from an environment variable."
+    },
+    {
+      "id": "vc_1111111111111111",
+      "fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+      "tool": "vibecheck",
+      "rule": "typosquat",
+      "canonical_rule_id": "vibecheck.supply-chain.typosquat",
+      "title": "Possible look-alike package name",
+      "severity": "fix_now",
+      "confidence": "medium",
+      "category": "supply_chain",
+      "file": "requirements.txt",
+      "line": 4,
+      "end_line": null,
+      "snippet": "reqeusts==2.32.0",
+      "symbol": null,
+      "plain_explanation": "A declared package name is one or two edits away from a well-known package.",
+      "what_could_happen": "A package published under a similar name can run code on your machine.",
+      "fix_prompt": "In requirements.txt line 4, confirm the spelling and change it to requests."
+    },
+    {
+      "id": "vc_2222222222222222",
+      "fingerprint": "2222222222222222222222222222222222222222222222222222222222222222",
+      "tool": "ruff",
+      "rule": "E722",
+      "canonical_rule_id": "vibecheck.quality.swallowed-error",
+      "title": "Error is silently swallowed",
+      "severity": "fix_soon",
+      "confidence": "high",
+      "category": "quality",
+      "file": "src/app.py",
+      "line": 18,
+      "end_line": null,
+      "snippet": "except Exception: pass",
+      "symbol": null,
+      "plain_explanation": "An error is caught and then ignored.",
+      "what_could_happen": "Real failures disappear without a trace.",
+      "fix_prompt": "In src/app.py line 18, log the error or let it propagate."
+    },
+    {
+      "id": "vc_3333333333333333",
+      "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333",
+      "tool": "semgrep",
+      "rule": "open-cors",
+      "canonical_rule_id": "vibecheck.auth.open-cors",
+      "title": "CORS is open to every origin",
+      "severity": "fix_soon",
+      "confidence": "medium",
+      "category": "auth",
+      "file": "server.py",
+      "line": 9,
+      "end_line": null,
+      "snippet": "Access-Control-Allow-Origin: \"*\"",
+      "symbol": null,
+      "plain_explanation": "The API allows requests from any website.",
+      "what_could_happen": "Another site can call this API using a signed-in visitor's session.",
+      "fix_prompt": "In server.py line 9, choose the origins that are actually allowed."
+    },
+    {
+      "id": "vc_4444444444444444",
+      "fingerprint": "4444444444444444444444444444444444444444444444444444444444444444",
+      "tool": "vibecheck",
+      "rule": "placeholder",
+      "canonical_rule_id": "vibecheck.quality.placeholder",
+      "title": "Placeholder left in the code",
+      "severity": "minor",
+      "confidence": "low",
+      "category": "quality",
+      "file": "src/util.py",
+      "line": 2,
+      "end_line": null,
+      "snippet": "# TODO: implement this",
+      "symbol": null,
+      "plain_explanation": "A note or marker such as TODO was left where the real work should be.",
+      "what_could_happen": "The feature looks finished but this part does nothing.",
+      "fix_prompt": "In src/util.py line 2, replace the placeholder with the real logic."
+    }
+  ],
+  "scanner_statuses": [
+    {
+      "name": "ruff",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 42,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "0.8.6",
+      "output_truncated": false
+    },
+    {
+      "name": "bandit",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 57,
+      "findings_count": 0,
+      "fallback_for": null,
+      "version": "1.8.0",
+      "output_truncated": false
+    },
+    {
+      "name": "pip-audit",
+      "kind": "external",
+      "status": "missing",
+      "reason": "pip-audit is not installed",
+      "duration_ms": 0,
+      "findings_count": 0,
+      "fallback_for": null,
+      "version": null,
+      "output_truncated": false
+    },
+    {
+      "name": "semgrep",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 91,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "1.97.0",
+      "output_truncated": false
+    },
+    {
+      "name": "gitleaks",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 15,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "8.21.2",
+      "output_truncated": false
+    },
+    {
+      "name": "eslint",
+      "kind": "external",
+      "status": "skipped",
+      "reason": "no JavaScript or TypeScript files",
+      "duration_ms": 0,
+      "findings_count": 0,
+      "fallback_for": null,
+      "version": null,
+      "output_truncated": false
+    },
+    {
+      "name": "npm-audit",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 33,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "10.8.2",
+      "output_truncated": false
+    }
+  ],
+  "readiness": {
+    "state": "FIX BEFORE LAUNCH",
+    "label": "FIX BEFORE LAUNCH",
+    "reasons": [
+      "2 fix-now issues, including 1 leaked secret",
+      "1 scanner did not run: pip-audit (not installed)"
+    ],
+    "fix_now_count": 2,
+    "fix_soon_count": 2,
+    "critical_secret_count": 1,
+    "incomplete": true
+  },
+  "summary": {
+    "total": 5,
+    "fix_now": 2,
+    "fix_soon": 2,
+    "minor": 1,
+    "high_confidence": 2,
+    "scanners_ran": 5,
+    "scanners_missing": 1,
+    "scanners_failed": 0,
+    "scanners_skipped": 1,
+    "scanners_timed_out": 0,
+    "incomplete": true
+  },
+  "ai": {
+    "requested": false,
+    "dry_run": false,
+    "status": "disabled",
+    "provider": null,
+    "model": null,
+    "files_considered": 0,
+    "token_estimate": 0,
+    "reason": ""
+  }
+}

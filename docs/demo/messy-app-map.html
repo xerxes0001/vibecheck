@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>VibeCheck Architecture Map</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f8;
+  --panel: #ffffff;
+  --panel-alt: #f8fafc;
+  --text: #111827;
+  --muted: #556170;
+  --border: #d9e0e8;
+  --accent: #2154d6;
+  --accent-soft: #e8efff;
+  --code-bg: #eef1f6;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-border: #f3c0ba;
+  --caution: #9a5b06;
+  --caution-bg: #fff5e0;
+  --caution-border: #efd096;
+  --ok: #067647;
+  --ok-bg: #ecfdf3;
+  --ok-border: #a9edc4;
+  --info-bg: #eef4ff;
+  --info-border: #c6d8ff;
+  --vc-bg: var(--bg);
+  --vc-panel: var(--panel);
+  --vc-panel-alt: var(--panel-alt);
+  --vc-text: var(--text);
+  --vc-muted: var(--muted);
+  --vc-border: var(--border);
+  --vc-accent: var(--accent);
+  --vc-accent-soft: var(--accent-soft);
+  --vc-ok: var(--ok);
+  --vc-ok-bg: var(--ok-bg);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1015;
+  --panel: #151c25;
+  --panel-alt: #1a232e;
+  --text: #e8eef6;
+  --muted: #9aa8b9;
+  --border: #2a3644;
+  --accent: #7fa6ff;
+  --accent-soft: #1b2a44;
+  --code-bg: #0f161e;
+  --danger: #ff9188;
+  --danger-bg: #3b1d1a;
+  --danger-border: #6d2e28;
+  --caution: #ffc46b;
+  --caution-bg: #382b15;
+  --caution-border: #6d5226;
+  --ok: #6ee7a8;
+  --ok-bg: #11271c;
+  --ok-border: #245c3d;
+  --info-bg: #16233a;
+  --info-border: #2f4a78;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1015;
+    --panel: #151c25;
+    --panel-alt: #1a232e;
+    --text: #e8eef6;
+    --muted: #9aa8b9;
+    --border: #2a3644;
+    --accent: #7fa6ff;
+    --accent-soft: #1b2a44;
+    --code-bg: #0f161e;
+    --danger: #ff9188;
+    --danger-bg: #3b1d1a;
+    --danger-border: #6d2e28;
+    --caution: #ffc46b;
+    --caution-bg: #382b15;
+    --caution-border: #6d5226;
+    --ok: #6ee7a8;
+    --ok-bg: #11271c;
+    --ok-border: #245c3d;
+    --info-bg: #16233a;
+    --info-border: #2f4a78;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--panel);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  z-index: 10;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .skip-link, .copy-btn, [data-theme-toggle] { display: none !important; }
+}
+
+:root {
+  --vc-client: #e8f1ff; --vc-api: #e7f8f1; --vc-logic: #f1edff; --vc-data: #fff5df;
+  --vc-external: #fdeef4; --vc-infra: #edf1f5; --vc-risk-fix-now: #b42318;
+  --vc-risk-fix-now-bg: #fee9e7; --vc-risk-fix-soon: #9a5b06; --vc-risk-fix-soon-bg: #fff3d9;
+  --vc-risk-minor: #2557b8; --vc-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 12px rgba(15, 23, 42, .06);
+}
+html[data-theme="dark"] {
+  --vc-client: #142947; --vc-api: #113529; --vc-logic: #281f46; --vc-data: #3b2d14;
+  --vc-external: #3a2030; --vc-infra: #202c39; --vc-risk-fix-now: #ff9c92;
+  --vc-risk-fix-now-bg: #421f1d; --vc-risk-fix-soon: #ffd080; --vc-risk-fix-soon-bg: #3e2f16;
+  --vc-risk-minor: #9fbcff; --vc-shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --vc-client: #142947; --vc-api: #113529; --vc-logic: #281f46; --vc-data: #3b2d14;
+    --vc-external: #3a2030; --vc-infra: #202c39; --vc-risk-fix-now: #ff9c92;
+    --vc-risk-fix-now-bg: #421f1d; --vc-risk-fix-soon: #ffd080; --vc-risk-fix-soon-bg: #3e2f16;
+    --vc-risk-minor: #9fbcff; --vc-shadow: none;
+  }
+}
+body { overflow-x: hidden; font-size: 15px; line-height: 1.45; }
+button { min-height: 40px; padding: 7px 11px; border: 1px solid var(--vc-border); border-radius: 8px; background: var(--vc-panel-alt); cursor: pointer; }
+button:hover { border-color: var(--vc-accent); }
+.vc-shell { width: min(100%, 1440px); margin: 0 auto; padding: 18px; }
+.vc-header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.vc-header h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.2; }
+.vc-subtitle { margin: 0; color: var(--vc-muted); font-size: 13px; }
+.vc-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--vc-border); border-radius: 12px; background: var(--vc-panel); box-shadow: var(--vc-shadow); margin-bottom: 12px; }
+.vc-toolbar label { font-size: 13px; font-weight: 700; }
+.vc-search { flex: 1 1 210px; min-width: 0; max-width: 360px; }
+.vc-search input { width: 100%; min-height: 40px; border: 1px solid var(--vc-border); border-radius: 8px; padding: 7px 10px; background: var(--vc-panel-alt); }
+.vc-pill { min-height: 34px; padding: 5px 9px; border-radius: 999px; font-size: 12px; }
+.vc-pill[aria-pressed="true"] { border-color: var(--vc-accent); background: var(--vc-accent-soft); font-weight: 700; }
+.vc-pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vc-status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0 0 10px; color: var(--vc-muted); font-size: 13px; }
+.vc-status-row p { margin: 0; }
+.vc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
+.vc-panel { min-width: 0; border: 1px solid var(--vc-border); border-radius: 12px; background: var(--vc-panel); box-shadow: var(--vc-shadow); padding: 13px; }
+.vc-panel h2 { font-size: 15px; margin: 0 0 8px; }
+.vc-board { padding: 8px; overflow: hidden; }
+.vc-board-scroll { width: 100%; overflow: auto; max-height: 68vh; }
+#vc-svg { display: block; width: 100%; min-width: 900px; height: auto; }
+.vc-lane-header { font-size: 12px; font-weight: 800; fill: var(--vc-text); }
+.vc-node { cursor: pointer; }
+.vc-node > rect.vc-card { fill: var(--vc-panel); stroke: var(--vc-border); stroke-width: 1.5; transition: filter .15s ease, opacity .15s ease; }
+.vc-node:hover > rect.vc-card { filter: brightness(.98); stroke: var(--vc-accent); }
+.vc-node[data-risk="fix_now"] > rect.vc-card { stroke: var(--vc-risk-fix-now); stroke-width: 2.5; }
+.vc-node[data-risk="fix_soon"] > rect.vc-card { stroke: var(--vc-risk-fix-soon); stroke-width: 2.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .vc-node[data-risk="fix_now"] > rect.vc-card { animation: vc-pulse 2.2s ease-in-out infinite; }
+}
+@keyframes vc-pulse { 0%, 100% { filter: drop-shadow(0 0 0 rgba(180, 35, 24, 0)); } 50% { filter: drop-shadow(0 0 5px rgba(180, 35, 24, .55)); } }
+.vc-node.vc-cluster > rect.vc-card { stroke-dasharray: 5 3; }
+.vc-node-label { font-size: 12px; font-weight: 700; fill: var(--vc-text); }
+.vc-node-file { font-size: 10px; fill: var(--vc-muted); }
+.vc-edge { fill: none; stroke: #8391a4; stroke-width: 1.4; opacity: .55; }
+.vc-edge[data-confidence="low"] { stroke-dasharray: 5 4; }
+.vc-edge[data-confidence="medium"] { stroke-dasharray: 3 3; }
+.vc-edge.is-trace { stroke: var(--vc-accent); stroke-width: 2.6; opacity: 1; }
+.vc-edge.is-dimmed { opacity: .08; }
+.vc-node.is-trace > rect.vc-card { stroke: var(--vc-accent); stroke-width: 3; }
+.vc-node.is-dimmed { opacity: .2; }
+.is-hidden { display: none !important; }
+.vc-sidebar { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.vc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.vc-list button { width: 100%; text-align: left; }
+.vc-flow-meta { display: block; color: var(--vc-muted); font-size: 12px; }
+.vc-scorecards { display: grid; gap: 7px; }
+.vc-scorecard { border: 1px solid var(--vc-border); border-left: 4px solid var(--vc-accent); border-radius: 8px; padding: 8px 10px; background: var(--vc-panel-alt); }
+.vc-scorecard[data-status="pass"] { border-left-color: var(--vc-ok); }
+.vc-scorecard[data-status="warn"] { border-left-color: var(--vc-risk-fix-soon); }
+.vc-scorecard[data-status="needs_work"] { border-left-color: var(--vc-risk-fix-now); }
+.vc-scorecard strong { display: inline-block; margin-right: 5px; }
+.vc-scorecard p { margin: 3px 0 0; color: var(--vc-muted); font-size: 12px; }
+.vc-empty { color: var(--vc-muted); font-size: 13px; margin: 0; }
+.vc-inspector { position: sticky; top: 12px; }
+.vc-inspector[hidden] { display: none; }
+.vc-inspector h2 { padding-right: 36px; }
+.vc-close { float: right; min-height: 32px; padding: 3px 8px; }
+.vc-inspector dl { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 6px 10px; margin: 8px 0; }
+.vc-inspector dt { color: var(--vc-muted); font-size: 12px; font-weight: 700; }
+.vc-inspector dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.vc-inspector-section { margin-top: 11px; }
+.vc-inspector-section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--vc-muted); margin: 0 0 5px; }
+.vc-inspector-section ul { margin: 0; padding-left: 18px; }
+.vc-copy-fix { width: 100%; margin-top: 12px; }
+.vc-risk-fix_now { color: var(--vc-risk-fix-now); font-weight: 700; }
+.vc-risk-fix_soon { color: var(--vc-risk-fix-soon); font-weight: 700; }
+.vc-risk-minor { color: var(--vc-risk-minor); font-weight: 700; }
+#vc-truncation { color: var(--vc-risk-fix-soon); }
+.vc-skip { position: absolute; left: -9999px; top: 0; background: var(--vc-panel); padding: 8px 12px; z-index: 20; }
+.vc-skip:focus { left: 8px; top: 8px; }
+@media (max-width: 720px) {
+  .vc-shell { padding: 10px; } .vc-header h1 { font-size: 21px; }
+  .vc-grid { grid-template-columns: minmax(0, 1fr); } .vc-sidebar { grid-template-columns: minmax(0, 1fr); }
+  .vc-toolbar { align-items: stretch; } .vc-toolbar > * { flex: 1 1 auto; }
+  .vc-search { max-width: none; flex-basis: 100%; } .vc-board-scroll { max-height: 58vh; }
+  #vc-svg { min-width: 840px; } .vc-inspector { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#vc-svg">Skip to architecture map</a>
+  <main id="vc-map-root" class="vc-shell" data-schema="2.1" data-detail="auto" data-detail-effective="full" data-lens="architecture,boundaries,ops,reliability" data-truncated="true">
+    <header class="vc-header">
+      <div>
+        <h1>VibeCheck Architecture Map</h1>
+        <p class="vc-subtitle">Offline architecture explorer · 7 nodes · 5 edges</p>
+      </div>
+      <button type="button" id="vc-btn-theme" data-theme-toggle aria-label="Toggle color theme">Light / dark</button>
+    </header>
+
+    <section id="vc-toolbar" class="vc-toolbar" aria-label="Map controls">
+      <label class="vc-search">Search
+        <input id="vc-search" type="search" placeholder="Find a node or file" autocomplete="off">
+      </label>
+      <button type="button" id="vc-btn-zoom-in" aria-label="Zoom in">Zoom in</button>
+      <button type="button" id="vc-btn-zoom-out" aria-label="Zoom out">Zoom out</button>
+      <button type="button" id="vc-btn-reset">Reset view</button>
+      <button type="button" id="vc-btn-detail-toggle" aria-pressed="false">Clustered / Full</button>
+      <div class="vc-pill-group" aria-label="Filter by layer">
+        <button type="button" class="vc-pill" data-filter-layer="client" aria-pressed="true">Client</button>
+        <button type="button" class="vc-pill" data-filter-layer="api" aria-pressed="true">API</button>
+        <button type="button" class="vc-pill" data-filter-layer="logic" aria-pressed="true">Logic</button>
+        <button type="button" class="vc-pill" data-filter-layer="data" aria-pressed="true">Data</button>
+        <button type="button" class="vc-pill" data-filter-layer="external" aria-pressed="true">External</button>
+        <button type="button" class="vc-pill" data-filter-layer="infra" aria-pressed="true">Infra</button>
+      </div>
+      <div class="vc-pill-group" aria-label="Filter by risk">
+        <button type="button" class="vc-pill" data-filter-risk="fix_now" aria-pressed="true">Fix now</button>
+        <button type="button" class="vc-pill" data-filter-risk="fix_soon" aria-pressed="true">Fix soon</button>
+        <button type="button" class="vc-pill" data-filter-risk="minor" aria-pressed="true">Minor</button>
+      </div>
+    </section>
+
+    <div class="vc-status-row">
+      <p id="vc-status" aria-live="polite">Map ready.</p>
+      <p id="vc-truncation">findings are limited to 8 per node</p>
+    </div>
+
+    <div class="vc-grid">
+      <section class="vc-panel vc-board" aria-labelledby="vc-board-title">
+        <h2 id="vc-board-title">Architecture swimlanes</h2>
+        <div class="vc-board-scroll">
+          <svg id="vc-svg" viewBox="0 0 1440 460" role="img" aria-label="Interactive architecture swimlane map"><g id="vc-canvas"><path class="vc-edge" d="M 471 106 C 366 106, 366 174, 261 174" data-edge-id="e:entry:app.py|handles_route|route:app.py:18:/api/items" data-source="entry:app.py" data-target="route:app.py:18:/api/items" data-kind="handles_route" data-confidence="high"></path><path class="vc-edge" d="M 471 106 C 718 106, 718 242, 966 242" data-edge-id="e:entry:app.py|calls_external|external:example.invalid" data-source="entry:app.py" data-target="external:example.invalid" data-kind="calls_external" data-confidence="medium"></path><path class="vc-edge" d="M 471 106 C 718 106, 718 106, 966 106" data-edge-id="e:entry:app.py|reads_env|env:API_TOKEN" data-source="entry:app.py" data-target="env:API_TOKEN" data-kind="reads_env" data-confidence="high"></path><path class="vc-edge" d="M 471 106 C 718 106, 718 174, 966 174" data-edge-id="e:entry:app.py|reads_env|env:DATABASE_URL" data-source="entry:app.py" data-target="env:DATABASE_URL" data-kind="reads_env" data-confidence="high"></path><path class="vc-edge" d="M 236 106 C 248 106, 248 174, 261 174" data-edge-id="e:file:static/app.js|calls_api|route:app.py:18:/api/items" data-source="file:static/app.js" data-target="route:app.py:18:/api/items" data-kind="calls_api" data-confidence="high"></path><g id="vc-lane-client" class="vc-lane" data-layer="client"><rect x="26" y="12" width="210" height="46" rx="10" fill="var(--vc-client)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="38" y="40">Client / UI</text><g class="vc-node" data-node-id="file:static/app.js" data-kind="service_module" data-layer="client" data-risk="fix_soon" data-cluster="cluster:root" tabindex="0" role="button" aria-label="static/app.js. static/app.js. client layer. risk fix_soon." transform="translate(26 78)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-client)"></rect><text class="vc-node-label" x="13" y="23">static/app.js</text><text class="vc-node-file" x="13" y="42">static/app.js</text></g></g><g id="vc-lane-api" class="vc-lane" data-layer="api"><rect x="261" y="12" width="210" height="46" rx="10" fill="var(--vc-api)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="273" y="40">API &amp; Routes</text><g class="vc-node" data-node-id="entry:app.py" data-kind="entrypoint" data-layer="api" data-risk="fix_now" data-cluster="cluster:root" tabindex="0" role="button" aria-label="app.py. app.py. api layer. risk fix_now." transform="translate(261 78)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-api)"></rect><text class="vc-node-label" x="13" y="23">app.py</text><text class="vc-node-file" x="13" y="42">app.py</text></g><g class="vc-node" data-node-id="route:app.py:18:/api/items" data-kind="api_route" data-layer="api" data-risk="none" data-cluster="cluster:root" tabindex="0" role="button" aria-label="/api/items. app.py. api layer. risk none." transform="translate(261 146)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-api)"></rect><text class="vc-node-label" x="13" y="23">/api/items</text><text class="vc-node-file" x="13" y="42">app.py</text></g></g><g id="vc-lane-logic" class="vc-lane" data-layer="logic"><rect x="496" y="12" width="210" height="46" rx="10" fill="var(--vc-logic)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="508" y="40">Logic &amp; Services</text></g><g id="vc-lane-data" class="vc-lane" data-layer="data"><rect x="731" y="12" width="210" height="46" rx="10" fill="var(--vc-data)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="743" y="40">Data / Env / Models</text></g><g id="vc-lane-external" class="vc-lane" data-layer="external"><rect x="966" y="12" width="210" height="46" rx="10" fill="var(--vc-external)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="978" y="40">External Services</text><g class="vc-node" data-node-id="env:API_TOKEN" data-kind="env_var" data-layer="external" data-risk="none" data-cluster="cluster:root" tabindex="0" role="button" aria-label="API_TOKEN. app.py. external layer. risk none." transform="translate(966 78)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-external)"></rect><text class="vc-node-label" x="13" y="23">API_TOKEN</text><text class="vc-node-file" x="13" y="42">app.py</text></g><g class="vc-node" data-node-id="env:DATABASE_URL" data-kind="env_var" data-layer="external" data-risk="fix_soon" data-cluster="cluster:root" tabindex="0" role="button" aria-label="DATABASE_URL. app.py. external layer. risk fix_soon." transform="translate(966 146)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-external)"></rect><text class="vc-node-label" x="13" y="23">DATABASE_URL</text><text class="vc-node-file" x="13" y="42">app.py</text></g><g class="vc-node" data-node-id="external:example.invalid" data-kind="external_service" data-layer="external" data-risk="fix_soon" data-cluster="cluster:external" tabindex="0" role="button" aria-label="example.invalid. app.py. external layer. risk fix_soon." transform="translate(966 214)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-external)"></rect><text class="vc-node-label" x="13" y="23">example.invalid</text><text class="vc-node-file" x="13" y="42">app.py</text></g></g><g id="vc-lane-infra" class="vc-lane" data-layer="infra"><rect x="1201" y="12" width="210" height="46" rx="10" fill="var(--vc-infra)" stroke="var(--vc-border)"></rect><text class="vc-lane-header" x="1213" y="40">Infrastructure</text><g class="vc-node" data-node-id="config:requirements.txt" data-kind="infra_config" data-layer="infra" data-risk="fix_now" data-cluster="cluster:root" tabindex="0" role="button" aria-label="requirements.txt. requirements.txt. infra layer. risk fix_now." transform="translate(1201 78)"><rect class="vc-card" width="210" height="56" rx="10"></rect><rect width="5" height="56" rx="3" fill="var(--vc-infra)"></rect><text class="vc-node-label" x="13" y="23">requirements.txt</text><text class="vc-node-file" x="13" y="42">requirements.txt</text></g></g></g></svg>
+        </div>
+      </section>
+
+      <aside class="vc-sidebar" aria-label="Architecture details">
+        <section id="vc-flows" class="vc-panel" aria-labelledby="vc-flows-title">
+          <h2 id="vc-flows-title">Flows</h2>
+          <ul class="vc-list"><li><button type="button" class="vc-flow" data-flow-id="flow:756c66152138" data-risk="fix_now"><span class="vc-risk-fix_now">fix now</span> GET /api/items<span class="vc-flow-meta">file:static/app.js → external:example.invalid</span></button></li></ul>
+        </section>
+        <section id="vc-reading-order" class="vc-panel" aria-labelledby="vc-reading-title">
+          <h2 id="vc-reading-title">Start Here</h2>
+          <ol class="vc-list"><li><button type="button" class="vc-reading-step" data-reading-node="entry:app.py">1. app.py<span class="vc-flow-meta">app.py — entrypoint; defines 1 API routes; calls 1 external services; reads 2 env variables; fan-out 4; fix_now finding; fix_soon finding; minor finding</span></button></li><li><button type="button" class="vc-reading-step" data-reading-node="file:static/app.js">2. static/app.js<span class="vc-flow-meta">static/app.js — fan-out 1; fix_soon finding</span></button></li></ol>
+        </section>
+        <section id="vc-scorecards" class="vc-panel" aria-labelledby="vc-scorecards-title">
+          <h2 id="vc-scorecards-title">Scorecards</h2>
+          <div class="vc-scorecards"><article class="vc-scorecard" data-lens="architecture" data-status="pass"><strong>Architecture</strong><span class="vc-risk-pass">Pass</span> <span>100/100</span><p>No findings across 3 architecture rules.</p></article><article class="vc-scorecard" data-lens="boundaries" data-status="pass"><strong>Boundaries</strong><span class="vc-risk-pass">Pass</span> <span>100/100</span><p>No findings across 3 boundaries rules.</p></article><article class="vc-scorecard" data-lens="ops" data-status="pass"><strong>Operations</strong><span class="vc-risk-pass">Pass</span> <span>100/100</span><p>No findings across 3 ops rules.</p></article><article class="vc-scorecard" data-lens="reliability" data-status="warn"><strong>Reliability</strong><span class="vc-risk-warn">Warn</span> <span>87/100</span><p>2 finding(s): 0 fix_now, 1 fix_soon, 1 minor.</p></article></div>
+        </section>
+      </aside>
+    </div>
+
+    <aside id="vc-inspector" class="vc-panel vc-inspector" aria-label="Node inspector" hidden>
+      <button type="button" class="vc-close" id="vc-inspector-close" aria-label="Close inspector">Close</button>
+      <h2 id="vc-inspector-title">Node inspector</h2>
+      <dl>
+        <span data-initial-inspector-node="file:static/app.js"></span><dt>Role</dt><dd data-inspector-role>Browser client script</dd><dt>File</dt><dd data-inspector-file>static/app.js</dd><dt>Callers</dt><dd data-inspector-callers>Select an incoming connection</dd><dt>Callees</dt><dd data-inspector-callees>Select an outgoing connection</dd><dt>Env</dt><dd data-inspector-env></dd><dt>External</dt><dd data-inspector-external></dd>
+      </dl>
+      <div class="vc-inspector-section">
+        <h3>Findings</h3>
+        <div data-inspector-findings></div>
+      </div>
+      <button type="button" id="vc-copy-fix" class="vc-copy-fix copy-btn" data-copy-target="vc-fix-prompt">Copy fix prompt</button>
+      <span id="vc-fix-prompt" hidden></span>
+    </aside>
+  </main>
+
+<script type="application/json" id="vc-map-data">{"graph":{"schema_version":"2.1","generated_at":"2026-12-28T15:07:58Z","target":"samples/messy_app","nodes":[{"id":"file:static/app.js","kind":"service_module","layer":"client","label":"static/app.js","file":"static/app.js","line":null,"cluster":"cluster:root","role_summary":"Browser client script","exports":[],"env_reads":[],"finding_ids":["vc_01e046be38edcbe3","vc_522bbaf4745fd915","vc_80e39120e7e3b702","vc_854963437d909270"],"max_severity":"fix_soon","finding_counts":{"fix_now":0,"fix_soon":4,"minor":0}},{"id":"entry:app.py","kind":"entrypoint","layer":"api","label":"app.py","file":"app.py","line":null,"cluster":"cluster:root","role_summary":"Application entrypoint","exports":["API_TOKEN","DATABASE_PASSWORD","DATABASE_URL","DEBUG","app","helper","list_items","load_settings","send_report"],"env_reads":["API_TOKEN","DATABASE_URL"],"finding_ids":["vc_2a90d9ec41522bf2","vc_40d7430b73014708","vc_4f307c2b48889f03","vc_7798322d32132db7","vc_8048bbc4e01408a8","vc_a0cc1b4468723cf5","vc_d2970068bbbdf216","vc_d2e2b699ddfc2cdf","vc_edc617d31c648654"],"max_severity":"fix_now","finding_counts":{"fix_now":2,"fix_soon":6,"minor":1}},{"id":"route:app.py:18:/api/items","kind":"api_route","layer":"api","label":"/api/items","file":"app.py","line":18,"cluster":"cluster:root","role_summary":"GET route handled by list_items (fastapi)","exports":[],"env_reads":[],"finding_ids":[],"max_severity":null,"finding_counts":{"fix_now":0,"fix_soon":0,"minor":0}},{"id":"env:API_TOKEN","kind":"env_var","layer":"external","label":"API_TOKEN","file":"app.py","line":14,"cluster":"cluster:root","role_summary":"Environment variable","exports":[],"env_reads":["API_TOKEN"],"finding_ids":[],"max_severity":null,"finding_counts":{"fix_now":0,"fix_soon":0,"minor":0}},{"id":"env:DATABASE_URL","kind":"env_var","layer":"external","label":"DATABASE_URL","file":"app.py","line":13,"cluster":"cluster:root","role_summary":"Environment variable","exports":[],"env_reads":["DATABASE_URL"],"finding_ids":["vc_689363801f3ee143"],"max_severity":"fix_soon","finding_counts":{"fix_now":0,"fix_soon":1,"minor":0}},{"id":"external:example.invalid","kind":"external_service","layer":"external","label":"example.invalid","file":"app.py","line":32,"cluster":"cluster:external","role_summary":"External service","exports":[],"env_reads":[],"finding_ids":["vc_83640bb566dc4d17","vc_92be618dcd0a4c13"],"max_severity":"fix_soon","finding_counts":{"fix_now":0,"fix_soon":2,"minor":0}},{"id":"config:requirements.txt","kind":"infra_config","layer":"infra","label":"requirements.txt","file":"requirements.txt","line":null,"cluster":"cluster:root","role_summary":"Infrastructure or project configuration","exports":[],"env_reads":[],"finding_ids":["vc_451fa566ea83bcf0","vc_5a9ffadc9086def3"],"max_severity":"fix_now","finding_counts":{"fix_now":1,"fix_soon":0,"minor":1}}],"edges":[{"id":"e:entry:app.py|handles_route|route:app.py:18:/api/items","source":"entry:app.py","target":"route:app.py:18:/api/items","kind":"handles_route","confidence":"high","label":"GET","file":"app.py","line":18},{"id":"e:entry:app.py|calls_external|external:example.invalid","source":"entry:app.py","target":"external:example.invalid","kind":"calls_external","confidence":"medium","label":"example.invalid (requests.post; timeout=none)","file":"app.py","line":32},{"id":"e:entry:app.py|reads_env|env:API_TOKEN","source":"entry:app.py","target":"env:API_TOKEN","kind":"reads_env","confidence":"high","label":"API_TOKEN","file":"app.py","line":14},{"id":"e:entry:app.py|reads_env|env:DATABASE_URL","source":"entry:app.py","target":"env:DATABASE_URL","kind":"reads_env","confidence":"high","label":"DATABASE_URL","file":"app.py","line":13},{"id":"e:file:static/app.js|calls_api|route:app.py:18:/api/items","source":"file:static/app.js","target":"route:app.py:18:/api/items","kind":"calls_api","confidence":"high","label":"GET /api/items","file":"static/app.js","line":9}],"flows":[{"id":"flow:756c66152138","entry":"file:static/app.js","exit":"external:example.invalid","steps":["file:static/app.js","route:app.py:18:/api/items","entry:app.py","env:API_TOKEN","env:DATABASE_URL","external:example.invalid"],"method":"GET","path":"/api/items","guarded":false,"risk":"fix_now","risk_reason":"fix_now finding in app.py","finding_ids":["vc_01e046be38edcbe3","vc_2a90d9ec41522bf2","vc_40d7430b73014708","vc_4f307c2b48889f03","vc_522bbaf4745fd915","vc_689363801f3ee143","vc_7798322d32132db7","vc_8048bbc4e01408a8","vc_80e39120e7e3b702","vc_83640bb566dc4d17","vc_854963437d909270","vc_92be618dcd0a4c13","vc_a0cc1b4468723cf5","vc_d2970068bbbdf216","vc_d2e2b699ddfc2cdf","vc_edc617d31c648654"],"env_reads":["API_TOKEN","DATABASE_URL"],"external_services":["example.invalid"],"db_tables":[]}],"reading_order":[{"rank":1,"node_id":"entry:app.py","file":"app.py","symbol":"API_TOKEN","title":"app.py","score":166,"reasons":["entrypoint","defines 1 API routes","calls 1 external services","reads 2 env variables","fan-out 4","fix_now finding","fix_soon finding","minor finding"],"depends_on":[]},{"rank":2,"node_id":"file:static/app.js","file":"static/app.js","symbol":"","title":"static/app.js","score":17,"reasons":["fan-out 1","fix_soon finding"],"depends_on":[]}],"clusters":[{"id":"cluster:external","label":"External services","kind":"layer","root":"external","node_count":1,"file_count":1,"internal_edge_count":0,"cross_edge_count":1,"finding_counts":{"fix_now":0,"fix_soon":2,"minor":0},"max_severity":"fix_soon","members":["external:example.invalid"],"representative":"external:example.invalid"},{"id":"cluster:root","label":"(root)","kind":"directory","root":".","node_count":6,"file_count":3,"internal_edge_count":4,"cross_edge_count":1,"finding_counts":{"fix_now":3,"fix_soon":11,"minor":2},"max_severity":"fix_now","members":["config:requirements.txt","entry:app.py","env:API_TOKEN","env:DATABASE_URL","file:static/app.js","route:app.py:18:/api/items"],"representative":"entry:app.py"}],"metrics":{"node_count":7,"edge_count":5,"layer_counts":{"client":1,"api":2,"logic":0,"data":0,"external":3,"infra":1},"kind_counts":{"entrypoint":1,"ui_page":0,"ui_component":0,"api_route":1,"service_module":1,"data_model":0,"external_service":1,"env_var":2,"infra_config":1},"confidence_counts":{"high":4,"medium":1,"low":0},"cycle_count":0,"cycles":[],"orphan_node_ids":[],"fan_in_hotspots":[{"node_id":"route:app.py:18:/api/items","label":"/api/items","layer":"api","degree":2},{"node_id":"env:API_TOKEN","label":"API_TOKEN","layer":"external","degree":1},{"node_id":"env:DATABASE_URL","label":"DATABASE_URL","layer":"external","degree":1},{"node_id":"external:example.invalid","label":"example.invalid","layer":"external","degree":1}],"fan_out_hotspots":[{"node_id":"entry:app.py","label":"app.py","layer":"api","degree":4},{"node_id":"file:static/app.js","label":"static/app.js","layer":"client","degree":1}],"max_fan_in":2,"max_fan_out":4,"flow_count":1,"cluster_count":2,"file_count":3,"unresolved_import_count":5,"unresolved_api_call_count":1,"incomplete":false,"warnings":[]},"lens_scorecards":[{"lens":"architecture","title":"Architecture","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 architecture rules.","top_rules":[]},{"lens":"boundaries","title":"Boundaries","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 boundaries rules.","top_rules":[]},{"lens":"ops","title":"Operations","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 ops rules.","top_rules":[]},{"lens":"reliability","title":"Reliability","status":"warn","score":87,"finding_count":2,"fix_now":0,"fix_soon":1,"minor":1,"rationale":"2 finding(s): 0 fix_now, 1 fix_soon, 1 minor.","top_rules":["vibecheck.lens.reliability.missing-healthcheck","vibecheck.lens.reliability.missing-outbound-timeout"]}],"incomplete":false},"findings":[{"id":"vc_01e046be38edcbe3","fingerprint":"01e046be38edcbe3e0a4113d987b7a859a3b8d6e6bba2cf2d7c65f529549dd09","tool":"eslint","rule":"no-unused-vars","canonical_rule_id":"eslint.no-unused-vars","title":"'error' is defined but never used.","severity":"fix_soon","confidence":"high","category":"quality","file":"static/app.js","line":21,"end_line":null,"snippet":"","symbol":null,"plain_explanation":"A variable is declared and never used.","what_could_happen":"Usually a leftover or a forgotten code path, and it hides the real intent.","fix_prompt":"In static/app.js:21, fix ESLint rule no-unused-vars: 'error' is defined but never used. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_522bbaf4745fd915","fingerprint":"522bbaf4745fd915e14ae8cfe11a713d3852ef0972cd44db80bfb146de2537dc","tool":"vibecheck","rule":"cors-open","canonical_rule_id":"vibecheck.auth.open-cors","title":"CORS is open to every origin","severity":"fix_soon","confidence":"high","category":"auth","file":"static/app.js","line":6,"end_line":null,"snippet":"app.use(cors());","symbol":"cors:6","plain_explanation":"cors() with no options, or with origin '*', lets any website call this API.","what_could_happen":"Another site can call your API using a signed-in visitor's session and read the answer, so it can act as your users.","fix_prompt":"In static/app.js:6, list the origins that are actually allowed instead of allowing every origin. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_80e39120e7e3b702","fingerprint":"80e39120e7e3b7027225207e806e00ae96d75a87d70b4fad0a2665b3a8a754ab","tool":"vibecheck","rule":"swallowed-error","canonical_rule_id":"vibecheck.quality.swallowed-error","title":"An error is caught and then ignored","severity":"fix_soon","confidence":"high","category":"quality","file":"static/app.js","line":21,"end_line":null,"snippet":"empty catch/except block","symbol":"static/app.js:21:empty-handler","plain_explanation":"This catch block is empty, so the error is dropped without a word.","what_could_happen":"The failure disappears and the app carries on as if nothing happened, which hides real bugs.","fix_prompt":"In static/app.js:21, handle the error: log it, return a clear failure, or re-raise it. Do not leave the block empty. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_854963437d909270","fingerprint":"854963437d90927025f46f936dd4734c85d8ca880aecb08f02e2138e6c077368","tool":"vibecheck","rule":"orphan-api-route","canonical_rule_id":"vibecheck.quality.orphan-api-route","title":"Possible missing backend route: /api/users","severity":"fix_soon","confidence":"medium","category":"quality","file":"static/app.js","line":14,"end_line":null,"snippet":"/api/users","symbol":"/api/users","plain_explanation":"This code calls /api/users, but no backend route in the project matches it. The finding says Possible because the route may be defined somewhere this check cannot see.","what_could_happen":"The request comes back 404, so the button or screen that calls it silently does nothing.","fix_prompt":"In static/app.js:14, add the missing backend route for /api/users, or correct the path in the call so it matches a route that exists. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_d2970068bbbdf216","fingerprint":"d2970068bbbdf2160de246b682856e48f2aa94ca3a8ae54227c16b3e62494771","tool":"vibecheck","rule":"hardcoded-secret","canonical_rule_id":"vibecheck.secrets.hardcoded","title":"A DATABASE_PASSWORD is written into the code","severity":"fix_now","confidence":"high","category":"secrets","file":"app.py","line":11,"end_line":null,"snippet":"DATABASE_PASSWORD = hunt************alue","symbol":"DATABASE_PASSWORD","plain_explanation":"DATABASE_PASSWORD is set to a literal value (hunt************alue). The value is shown only in part.","what_could_happen":"Anyone who can read this file, or its history in git, can use that credential. Deleting it later does not revoke it.","fix_prompt":"In app.py:11, read the value from an environment variable instead, and rotate the credential in the provider's dashboard. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_2a90d9ec41522bf2","fingerprint":"2a90d9ec41522bf2f2661bc1aad0a5326ab98068a09802ebac1ad643baa01d1b","tool":"ruff","rule":"BLE001","canonical_rule_id":"ruff.BLE001","title":"Do not catch blind exception: `Exception`","severity":"fix_soon","confidence":"high","category":"quality","file":"app.py","line":27,"end_line":null,"snippet":"","symbol":null,"plain_explanation":"Ruff rule BLE001 flagged this line: Do not catch blind exception: `Exception`","what_could_happen":"If left unfixed, this can lead to bugs or security weaknesses.","fix_prompt":"Fix Ruff rule BLE001 at app.py:27: Do not catch blind exception: `Exception`"},{"id":"vc_689363801f3ee143","fingerprint":"689363801f3ee143a07fcca58f0e17f69e9ab781e1afd144aa9c704c8768fe52","tool":"vibecheck","rule":"env-not-documented","canonical_rule_id":"vibecheck.quality.undocumented-env","title":"DATABASE_URL is read but not listed in .env.example","severity":"fix_soon","confidence":"high","category":"quality","file":"app.py","line":13,"end_line":null,"snippet":"environment variable DATABASE_URL","symbol":"DATABASE_URL","plain_explanation":"The code reads the environment variable DATABASE_URL, but .env.example does not list it.","what_could_happen":"Anyone setting the project up from the example file misses this variable, and the app fails or silently uses an empty value.","fix_prompt":"In app.py:13, add DATABASE_URL= to .env.example with a safe placeholder value and a short comment saying what it is for. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_7798322d32132db7","fingerprint":"7798322d32132db74da2095e9cd415e52f955bbfd9b216f32c4665bdeb8f816a","tool":"vibecheck","rule":"swallowed-error","canonical_rule_id":"vibecheck.quality.swallowed-error","title":"An error is caught and then ignored","severity":"fix_soon","confidence":"high","category":"quality","file":"app.py","line":27,"end_line":null,"snippet":"empty catch/except block","symbol":"app.py:27:empty-handler","plain_explanation":"This except block catches the error and does nothing, so the failure disappears without a trace.","what_could_happen":"The app carries on as if the step worked. Whatever was supposed to happen silently did not, which is very hard to debug later.","fix_prompt":"In app.py:27, handle the error: log it, return a clear failure, or re-raise it. Do not leave the block empty. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_8048bbc4e01408a8","fingerprint":"8048bbc4e01408a88c643bb00006a3634cd777624c9d81f6f21c5fa3a831fb7d","tool":"vibecheck","rule":"empty-function","canonical_rule_id":"vibecheck.quality.empty-function","title":"helper() does nothing","severity":"fix_soon","confidence":"medium","category":"quality","file":"app.py","line":35,"end_line":null,"snippet":"def helper(...): \u003cempty body\u003e","symbol":"app.py:helper","plain_explanation":"helper() is defined but its body only passes or raises NotImplementedError, so calling it does nothing.","what_could_happen":"Everything that calls it silently gets nothing back. That is usually discovered much later, in production.","fix_prompt":"In app.py:35, implement helper() properly, or delete it and its callers. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_92be618dcd0a4c13","fingerprint":"92be618dcd0a4c1359f871bd60240acbe747eda5139aea36a3ccfd8db98044b2","tool":"vibecheck","rule":"missing-outbound-timeout","canonical_rule_id":"vibecheck.lens.reliability.missing-outbound-timeout","title":"Outbound request has no timeout","severity":"fix_soon","confidence":"low","category":"quality","file":"app.py","line":32,"end_line":null,"snippet":"the outbound call does not set a timeout.","symbol":"example.invalid","plain_explanation":"An outbound service or HTTP call does not set an explicit timeout.","what_could_happen":"One slow or unavailable provider can hold requests open until workers are exhausted.","fix_prompt":"In app.py:32, the outbound call does not set a timeout. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_a0cc1b4468723cf5","fingerprint":"a0cc1b4468723cf5e6062a033b990e84fe7c6eaa882c2f6d2a3e7865c57a271e","tool":"vibecheck","rule":"placeholder-marker","canonical_rule_id":"vibecheck.quality.placeholder","title":"A placeholder was left in the code","severity":"fix_soon","confidence":"high","category":"quality","file":"app.py","line":23,"end_line":null,"snippet":"# TODO: read the real settings file","symbol":"app.py:23:marker","plain_explanation":"This comment is a note to finish the work later, not the work itself. Whatever was meant to happen here does not happen.","what_could_happen":"The feature looks finished because the file exists and the code runs, but this part does nothing.","fix_prompt":"In app.py:23, replace the placeholder with the real logic, or remove the function if it is not needed. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_d2e2b699ddfc2cdf","fingerprint":"d2e2b699ddfc2cdf3ed627b1b9292639e0351e1d6eaf129c4b3a8c6bf860615d","tool":"vibecheck","rule":"debug-enabled","canonical_rule_id":"vibecheck.quality.debug-enabled","title":"Debug mode is switched on","severity":"fix_soon","confidence":"high","category":"quality","file":"app.py","line":10,"end_line":null,"snippet":"DEBUG is set to True","symbol":"debug:10","plain_explanation":"Debug is set to true, so the app shows internal detail to whoever uses it.","what_could_happen":"Visitors see file paths, settings and error pages, and on some setups the debug console lets them run code on the server.","fix_prompt":"In app.py:10, turn debug mode off and drive it from an environment variable that defaults to off. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_5a9ffadc9086def3","fingerprint":"5a9ffadc9086def3979cb5774a53fe1019ffcc4131f56e1e52c0495997458ed1","tool":"vibecheck","rule":"typosquat","canonical_rule_id":"vibecheck.supply-chain.typosquat","title":"reqeusts looks like a typo for requests","severity":"fix_now","confidence":"medium","category":"supply_chain","file":"requirements.txt","line":2,"end_line":null,"snippet":"package reqeusts","symbol":"reqeusts","plain_explanation":"reqeusts is only a small spelling change from the popular package requests.","what_could_happen":"Installing the wrong spelling can execute code from a package controlled by someone else.","fix_prompt":"In requirements.txt:2, confirm the exact package name; if you meant requests, correct the spelling in the manifest. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."},{"id":"vc_451fa566ea83bcf0","fingerprint":"451fa566ea83bcf074402bc5e5733135a1257dba891f263828a338806d95855e","tool":"vibecheck","rule":"missing-healthcheck","canonical_rule_id":"vibecheck.lens.reliability.missing-healthcheck","title":"Deployment has no health check route","severity":"minor","confidence":"low","category":"quality","file":"requirements.txt","line":1,"end_line":null,"snippet":"the deployment exposes API routes but no health check route.","symbol":null,"plain_explanation":"The project exposes API routes and infrastructure configuration but no health endpoint.","what_could_happen":"Deploy platforms cannot distinguish a healthy process from a wedged application.","fix_prompt":"In requirements.txt:1, the deployment exposes API routes but no health check route. Fix only this issue, do not change other behaviour, then tell me in simple words what you changed and how I can test it."}],"lenses":["architecture","boundaries","ops","reliability"]}</script>
+<script>
+(function () {
+  "use strict";
+  var key = "vibecheck-theme";
+  var root = document.documentElement;
+  var toggle = document.querySelector("#vc-btn-theme");
+  function stored() { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
+  function prefersDark() { return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function apply(theme) {
+    var dark = theme === "dark";
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+      toggle.textContent = dark ? "Light mode" : "Dark mode";
+    }
+  }
+  apply(stored() || (prefersDark() ? "dark" : "light"));
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { window.localStorage.setItem(key, next); } catch (error) {}
+    });
+  }
+})();
+
+(function () {
+  "use strict";
+  var statusId = "vc-status";
+  function announce(message) {
+    var status = statusId ? document.getElementById(statusId) : null;
+    if (status) { status.textContent = message; }
+  }
+  function fallback(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "readonly");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (error) {}
+    document.body.removeChild(area);
+  }
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest
+      ? event.target.closest("[data-copy-target]") : null;
+    if (!button) { return; }
+    var target = document.getElementById(button.getAttribute("data-copy-target") || "");
+    if (!target || !target.textContent) { return; }
+    var text = target.textContent;
+    var label = button.getAttribute("data-label") || button.textContent;
+    button.setAttribute("data-label", label);
+    function done() {
+      button.textContent = "Copied";
+      window.setTimeout(function () { button.textContent = label; }, 1400);
+      announce("Copied to clipboard");
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallback(text); done();
+        });
+      } else {
+        fallback(text); done();
+      }
+    } catch (error) { fallback(text); done(); }
+  });
+})();
+
+(function () {
+  "use strict";
+  var root = document.getElementById("vc-map-root");
+  var svg = document.getElementById("vc-svg");
+  var canvas = document.getElementById("vc-canvas");
+  var statusNode = document.getElementById("vc-status");
+  var inspector = document.getElementById("vc-inspector");
+  var dataNode = document.getElementById("vc-map-data");
+  if (!root || !svg || !canvas || !dataNode) { return; }
+  var payload = JSON.parse(dataNode.textContent || "{}");
+  var graph = payload.graph || { nodes: [], edges: [], clusters: [], flows: [] };
+  var allFindings = payload.findings || [];
+  var layers = ["client", "api", "logic", "data", "external", "infra"];
+  var layerLabels = {client:"Client / UI", api:"API & Routes", logic:"Logic & Services",
+    data:"Data / Env / Models", external:"External Services", infra:"Infrastructure"};
+  var nodeById = {}, clusterById = {};
+
+  graph.nodes.forEach(function (node) { nodeById[node.id] = node; });
+  graph.clusters.forEach(function (cluster) { clusterById[cluster.id] = cluster; });
+  var state = {detail: root.dataset.detailEffective || "full", selectedId: null, zoom: 1,
+    panX: 0, panY: 0, dragging: false, dragX: 0, dragY: 0, panStartX: 0, panStartY: 0};
+
+  function setStatus(message) { if (statusNode) { statusNode.textContent = String(message || ""); } }
+  function clear(node) { while (node && node.firstChild) { node.removeChild(node.firstChild); } }
+  function svgEl(name, attrs) {
+    var ns = ["http:", "", "www.w3.org", "2000", "svg"].join("/");
+    var element = document.createElementNS(ns, name);
+    Object.keys(attrs || {}).forEach(function (key) { element.setAttribute(key, String(attrs[key])); });
+    return element;
+  }
+  function textEl(name, attrs, value) {
+    var element = svgEl(name, attrs);
+    element.textContent = String(value == null ? "" : value);
+    return element;
+  }
+  function riskOf(item) { return item && item.max_severity ? item.max_severity : "none"; }
+  function layerRank(layer) { var i = layers.indexOf(layer); return i < 0 ? layers.length : i; }
+  function nodeView(node) {
+    return {id:node.id, kind:node.kind, layer:node.layer, label:node.label || node.file || node.id,
+      file:node.file || "Generated graph node", risk:riskOf(node), cluster:node.cluster || "",
+      clusterId:"", count:0};
+  }
+  function clusterView(cluster) {
+    var members = (cluster.members || []).filter(function (id) { return nodeById[id]; });
+    var counts = {};
+    members.forEach(function (node) { counts[node.layer] = (counts[node.layer] || 0) + 1; });
+    var best = "logic", score = -1;
+    Object.keys(counts).forEach(function (layer) {
+      if (counts[layer] > score || (counts[layer] === score && layerRank(layer) < layerRank(best))) {
+        best = layer; score = counts[layer];
+      }
+    });
+    return {id:cluster.id, kind:"cluster", layer:best, label:cluster.label || cluster.id,
+      file:(cluster.file_count || members.length) + " file(s)", risk:riskOf(cluster),
+      cluster:cluster.id, clusterId:cluster.id, count:cluster.node_count || members.length};
+  }
+  function clusterForNode(id) {
+    for (var i = 0; i < graph.clusters.length; i += 1) {
+      if ((graph.clusters[i].members || []).indexOf(id) >= 0) { return graph.clusters[i].id; }
+    }
+    return "cluster:other";
+  }
+  function layout(viewNodes) {
+    var lanes = {}, positions = {}, maxRows = 0;
+    layers.forEach(function (layer) { lanes[layer] = []; });
+    viewNodes.forEach(function (node) {
+      lanes[layers.indexOf(node.layer) >= 0 ? node.layer : "logic"].push(node);
+    });
+    layers.forEach(function (layer, index) {
+      maxRows = Math.max(maxRows, lanes[layer].length);
+      lanes[layer].forEach(function (node, row) {
+        positions[node.id] = {x:26 + index * 235, y:78 + row * 68};
+      });
+    });
+    return {lanes:lanes, positions:positions, height:Math.max(460, 126 + maxRows * 68)};
+  }
+  function aggregateEdges(viewClusters) {
+    var mapping = {}, seen = {}, result = [];
+    viewClusters.forEach(function (cluster) {
+      (cluster.members || []).forEach(function (id) { mapping[id] = cluster.id; });
+    });
+    graph.edges.forEach(function (edge) {
+      var source = mapping[edge.source] || clusterForNode(edge.source);
+      var target = mapping[edge.target] || clusterForNode(edge.target);
+      if (!nodeById[edge.source] || !nodeById[edge.target] || source === target) { return; }
+      var key = source + "|" + edge.kind + "|" + target;
+      if (!seen[key]) {
+        seen[key] = true;
+        result.push({id:"cluster-edge:" + key, source:source, target:target, kind:edge.kind,
+          confidence:edge.confidence || "medium", label:edge.label || ""});
+      }
+    });
+    return result.slice(0, 600);
+  }
+  function edgeD(from, to) {
+    var x1 = from.x + 210, y1 = from.y + 28, x2 = to.x, y2 = to.y + 28, mid = Math.round((x1 + x2) / 2);
+    return "M " + x1 + " " + y1 + " C " + mid + " " + y1 + ", " + mid + " " + y2 + ", " + x2 + " " + y2;
+  }
+  function nodeElement(node, point) {
+    var attrs = {"class":"vc-node" + (node.clusterId ? " vc-cluster" : ""), "data-node-id":node.id,
+      "data-kind":node.kind, "data-layer":node.layer, "data-risk":node.risk,
+      "data-cluster":node.cluster, "tabindex":"0", "role":"button",
+      "aria-label":node.label + ". " + node.file + ". " + node.layer + " layer. risk " + node.risk + ".",
+      "transform":"translate(" + point.x + " " + point.y + ")"};
+    if (node.clusterId) { attrs["data-cluster-id"] = node.clusterId; }
+    var group = svgEl("g", attrs);
+    group.appendChild(svgEl("rect", {"class":"vc-card", width:"210", height:"56", rx:"10"}));
+    group.appendChild(svgEl("rect", {width:"5", height:"56", rx:"3", fill:"var(--vc-" + node.layer + ")"}));
+    group.appendChild(textEl("text", {"class":"vc-node-label", x:"13", y:"23"}, String(node.label).slice(0, 42)));
+    group.appendChild(textEl("text", {"class":"vc-node-file", x:"13", y:"42"}, String(node.file).slice(0, 46)));
+    return group;
+  }
+  function renderView(mode, drilldown) {
+    var nodes = [], edges = [], selectedClusters = [];
+    if (mode === "clustered") {
+      selectedClusters = graph.clusters.slice(0, 60);
+      if (!selectedClusters.length && graph.nodes.length) {
+        selectedClusters = [{id:"cluster:other", label:"Other", node_count:graph.nodes.length,
+          file_count:graph.nodes.length, members:graph.nodes.map(function (node) { return node.id; })}];
+      }
+      nodes = selectedClusters.map(clusterView);
+      edges = aggregateEdges(selectedClusters);
+    } else {
+      var cluster = drilldown ? clusterById[drilldown] : null;
+      var members = cluster ? (cluster.members || []) : null;
+      graph.nodes.forEach(function (node) { if (!members || members.indexOf(node.id) >= 0) { nodes.push(nodeView(node)); } });
+      var visible = {};
+      nodes.forEach(function (node) { visible[node.id] = true; });
+      edges = graph.edges.filter(function (edge) { return visible[edge.source] && visible[edge.target]; }).slice(0, 600);
+    }
+    state.detail = mode;
+    root.dataset.detail = mode;
+    root.dataset.detailEffective = mode;
+    var toggle = document.getElementById("vc-btn-detail-toggle");
+    if (toggle) { toggle.setAttribute("aria-pressed", mode === "clustered" ? "true" : "false"); }
+    var placed = layout(nodes);
+    clear(canvas);
+    svg.setAttribute("viewBox", "0 0 1440 " + placed.height);
+    edges.forEach(function (edge) {
+      var source = placed.positions[edge.source], target = placed.positions[edge.target];
+      if (!source || !target) { return; }
+      canvas.appendChild(svgEl("path", {"class":"vc-edge", d:edgeD(source, target), "data-edge-id":edge.id,
+        "data-source":edge.source, "data-target":edge.target, "data-kind":edge.kind,
+        "data-confidence":edge.confidence || "medium"}));
+    });
+    layers.forEach(function (layer, index) {
+      var lane = svgEl("g", {id:"vc-lane-" + layer, "class":"vc-lane", "data-layer":layer});
+      lane.appendChild(svgEl("rect", {x:String(26 + index * 235), y:"12", width:"210",
+        height:"46", rx:"10", fill:"var(--vc-" + layer + ")", stroke:"var(--vc-border)"}));
+      lane.appendChild(textEl("text", {"class":"vc-lane-header", x:String(38 + index * 235), y:"40"}, layerLabels[layer]));
+      placed.lanes[layer].forEach(function (node) { lane.appendChild(nodeElement(node, placed.positions[node.id])); });
+      canvas.appendChild(lane);
+    });
+    state.selectedId = null;
+    applyTransform();
+    applyFilters();
+  }
+  function applyTransform() {
+    canvas.setAttribute("transform", "translate(" + state.panX + " " + state.panY + ") scale(" + state.zoom + ")");
+  }
+  function setZoom(value) { state.zoom = Math.max(0.5, Math.min(2.5, value)); applyTransform(); }
+  function applyFilters() {
+    var search = document.getElementById("vc-search");
+    var query = search ? search.value.trim().toLowerCase() : "";
+    var layerFilter = {}, riskFilter = {}, visible = {}, count = 0;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter-layer]"), function (button) {
+      layerFilter[button.getAttribute("data-filter-layer")] = button.getAttribute("aria-pressed") === "true";
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter-risk]"), function (button) {
+      riskFilter[button.getAttribute("data-filter-risk")] = button.getAttribute("aria-pressed") === "true";
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-node"), function (node) {
+      var text = (node.getAttribute("aria-label") || "") + " " + (node.textContent || "");
+      var layer = node.getAttribute("data-layer") || "", risk = node.getAttribute("data-risk") || "none";
+      var show = (!query || text.toLowerCase().indexOf(query) >= 0) && layerFilter[layer] !== false &&
+        (risk === "none" || riskFilter[risk] !== false);
+      node.classList.toggle("is-hidden", !show);
+      if (show) { count += 1; visible[node.getAttribute("data-node-id")] = true; }
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-edge"), function (edge) {
+      edge.classList.toggle("is-hidden", !(visible[edge.getAttribute("data-source")] && visible[edge.getAttribute("data-target")]));
+    });
+    if (query) { setStatus(count + " node" + (count === 1 ? "" : "s") + " match your search."); }
+  }
+  function traceFrom(startId) {
+    var outgoing = {}, incoming = {}, trace = {}, queue = [startId];
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-edge"), function (edge) {
+      var source = edge.getAttribute("data-source"), target = edge.getAttribute("data-target");
+      (outgoing[source] = outgoing[source] || []).push(target);
+      (incoming[target] = incoming[target] || []).push(source);
+    });
+    trace[startId] = true;
+    while (queue.length) {
+      var current = queue.shift();
+      (outgoing[current] || []).concat(incoming[current] || []).forEach(function (next) {
+        if (!trace[next]) { trace[next] = true; queue.push(next); }
+      });
+    }
+    return trace;
+  }
+  function highlight(startId) {
+    var trace = traceFrom(startId);
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-node, .vc-edge"), function (node) {
+      node.classList.remove("is-trace", "is-dimmed");
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-node"), function (node) {
+      node.classList.add(trace[node.getAttribute("data-node-id")] ? "is-trace" : "is-dimmed");
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-edge"), function (edge) {
+      var on = trace[edge.getAttribute("data-source")] && trace[edge.getAttribute("data-target")];
+      edge.classList.add(on ? "is-trace" : "is-dimmed");
+    });
+  }
+  function labelFor(id) { var node = nodeById[id]; return node ? (node.label || node.file || node.id) : id; }
+  function findingsFor(node) {
+    var byId = {}, selected = [], seen = {};
+    allFindings.forEach(function (finding) { byId[finding.id] = finding; });
+    (node.finding_ids || []).forEach(function (id) {
+      if (byId[id] && !seen[id]) { seen[id] = true; selected.push(byId[id]); }
+    });
+    allFindings.forEach(function (finding) {
+      if (finding.file === node.file && !seen[finding.id]) { seen[finding.id] = true; selected.push(finding); }
+    });
+    return selected.slice(0, 8);
+  }
+
+  function inspectNode(node) {
+    var incoming = [], outgoing = [], external = [], findings = findingsFor(node);
+    graph.edges.forEach(function (edge) {
+      if (edge.target === node.id) { incoming.push(labelFor(edge.source)); }
+      if (edge.source === node.id) {
+        outgoing.push(labelFor(edge.target));
+        var target = nodeById[edge.target];
+        if (target && target.kind === "external_service") { external.push(target.label || target.id); }
+      }
+    });
+    fillInspector(node.role_summary || String(node.kind || "node").replace(/_/g, " "),
+      node.file ? node.file + (node.line ? ":" + node.line : "") : "Generated graph node",
+      incoming, outgoing, node.env_reads || [], external);
+    showFindings(findings);
+    setPrompt(findings.length && findings[0].fix_prompt ? findings[0].fix_prompt :
+      "Review " + (node.file || node.label || node.id) + " and preserve existing behavior.");
+  }
+  function inspectCluster(cluster) {
+    var members = (cluster.members || []).map(function (id) { return nodeById[id]; }).filter(Boolean);
+    var ids = {}, incoming = [], outgoing = [], env = [], external = [], findings = [], seen = {};
+    members.forEach(function (node) { ids[node.id] = true; });
+    graph.edges.forEach(function (edge) {
+      if (ids[edge.source] && !ids[edge.target]) { outgoing.push(labelFor(edge.target)); }
+      if (ids[edge.target] && !ids[edge.source]) { incoming.push(labelFor(edge.source)); }
+    });
+    members.forEach(function (node) {
+      (node.env_reads || []).forEach(function (name) { if (env.indexOf(name) < 0) { env.push(name); } });
+      findingsFor(node).forEach(function (finding) {
+        if (!seen[finding.id]) { seen[finding.id] = true; findings.push(finding); }
+      });
+      if (node.kind === "external_service" && external.indexOf(node.label) < 0) { external.push(node.label || node.id); }
+    });
+    fillInspector("Architecture cluster containing " + members.length + " node(s)",
+      (cluster.file_count || members.length) + " file(s)", incoming, outgoing, env, external);
+    showFindings(findings.slice(0, 8));
+    setPrompt(findings.length && findings[0].fix_prompt ? findings[0].fix_prompt :
+      "Review the " + (cluster.label || cluster.id) + " architecture cluster and its boundaries.");
+  }
+  function fillInspector(role, file, callers, callees, env, external) {
+    [["data-inspector-role", role], ["data-inspector-file", file], ["data-inspector-callers", callers.join(", ")],
+      ["data-inspector-callees", callees.join(", ")], ["data-inspector-env", env.join(", ")],
+      ["data-inspector-external", external.join(", ")]].forEach(function (pair) {
+      var field = inspector.querySelector("[" + pair[0] + "]");
+      if (field) { field.textContent = pair[1] || "None"; }
+    });
+  }
+  function showFindings(findings) {
+    var holder = inspector.querySelector("[data-inspector-findings]");
+    if (!holder) { return; }
+    clear(holder);
+    if (!findings.length) {
+      var empty = document.createElement("p"); empty.className = "vc-empty";
+      empty.textContent = "No findings attached."; holder.appendChild(empty); return;
+    }
+    var list = document.createElement("ul");
+    findings.forEach(function (finding) {
+      var item = document.createElement("li"), title = document.createElement("strong"), severity = document.createElement("span");
+      title.textContent = finding.title || finding.rule || finding.id;
+      severity.textContent = " · " + String(finding.severity || "minor").replace("_", " ");
+      item.appendChild(title); item.appendChild(severity);
+      var explanation = document.createElement("p");
+      explanation.textContent = finding.plain_explanation || finding.fix_prompt || "";
+      item.appendChild(explanation); list.appendChild(item);
+    });
+    holder.appendChild(list);
+  }
+  function setPrompt(text) { var field = document.getElementById("vc-fix-prompt"); if (field) { field.textContent = text; } }
+  function openInspector(element) {
+    var nodeId = element.getAttribute("data-node-id"), clusterId = element.getAttribute("data-cluster-id");
+    var title = document.getElementById("vc-inspector-title");
+    if (nodeById[nodeId]) { inspectNode(nodeById[nodeId]); if (title) { title.textContent = labelFor(nodeId); } }
+    else if (clusterId && clusterById[clusterId]) {
+      inspectCluster(clusterById[clusterId]);
+      if (title) { title.textContent = clusterById[clusterId].label || clusterId; }
+    } else {
+      var label = element.querySelector(".vc-node-label"), file = element.querySelector(".vc-node-file");
+      fillInspector("Architecture cluster", file ? file.textContent : "", [], [], [], []);
+      showFindings([]); setPrompt("Review " + (label ? label.textContent : nodeId));
+      if (title) { title.textContent = label ? label.textContent : nodeId; }
+    }
+    inspector.hidden = false; state.selectedId = nodeId; highlight(nodeId); setStatus("Inspecting " + labelFor(nodeId) + ".");
+  }
+  function closeInspector() {
+    inspector.hidden = true; state.selectedId = null;
+    Array.prototype.forEach.call(svg.querySelectorAll(".is-trace, .is-dimmed"), function (node) {
+      node.classList.remove("is-trace", "is-dimmed");
+    });
+    setStatus("Inspector closed.");
+  }
+  function focusFlow(id) {
+    var flow = graph.flows.filter(function (item) { return item.id === id; })[0], steps = {};
+    if (!flow) { return; }
+    (flow.steps || []).forEach(function (step) { steps[step] = true; steps[clusterForNode(step)] = true; });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-node"), function (node) {
+      var on = Boolean(steps[node.getAttribute("data-node-id")]);
+      node.classList.toggle("is-trace", on); node.classList.toggle("is-dimmed", !on);
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll(".vc-edge"), function (edge) {
+      var on = Boolean(steps[edge.getAttribute("data-source")] || steps[edge.getAttribute("data-target")]);
+      edge.classList.toggle("is-trace", on); edge.classList.toggle("is-dimmed", !on);
+    });
+    setStatus("Flow highlighted: " + (flow.method || "") + " " + (flow.path || flow.id));
+  }
+  root.addEventListener("click", function (event) {
+    var target = event.target, node = target && target.closest ? target.closest(".vc-node") : null;
+    if (node) {
+      openInspector(node);
+      var clusterId = node.getAttribute("data-cluster-id");
+      if (clusterId) { setTimeout(function () { renderView("full", clusterId); }, 0); }
+      return;
+    }
+    var flow = target && target.closest ? target.closest("[data-flow-id]") : null;
+    if (flow) { focusFlow(flow.getAttribute("data-flow-id")); return; }
+    var reading = target && target.closest ? target.closest("[data-reading-node]") : null;
+    if (reading) {
+      var id = reading.getAttribute("data-reading-node"), found = null;
+      Array.prototype.forEach.call(svg.querySelectorAll(".vc-node"), function (item) {
+        if (item.getAttribute("data-node-id") === id) { found = item; }
+      });
+      if (found) { openInspector(found); } else { setStatus("That reading-order node is outside the current view."); }
+      return;
+    }
+    var filter = target && target.closest ? target.closest("[data-filter-layer], [data-filter-risk]") : null;
+    if (filter) {
+      filter.setAttribute("aria-pressed", filter.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      applyFilters(); return;
+    }
+    var button = target && target.closest ? target.closest("button") : null;
+    if (!button) { return; }
+    if (button.id === "vc-btn-zoom-in") { setZoom(state.zoom * 1.2); }
+    else if (button.id === "vc-btn-zoom-out") { setZoom(state.zoom / 1.2); }
+    else if (button.id === "vc-btn-reset") { state.zoom = 1; state.panX = 0; state.panY = 0; applyTransform(); setStatus("View reset."); }
+    else if (button.id === "vc-btn-detail-toggle") {
+      renderView(state.detail === "clustered" ? "full" : "clustered", null);
+      setStatus("Switched to " + state.detail + " detail.");
+    } else if (button.id === "vc-inspector-close") { closeInspector(); }
+  });
+  root.addEventListener("input", function (event) { if (event.target && event.target.id === "vc-search") { applyFilters(); } });
+  root.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !inspector.hidden) { closeInspector(); return; }
+    var node = event.target && event.target.closest ? event.target.closest(".vc-node") : null;
+    if (node && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openInspector(node); }
+  });
+  svg.addEventListener("wheel", function (event) {
+    event.preventDefault(); setZoom(state.zoom * (event.deltaY < 0 ? 1.08 : 0.92));
+  }, {passive:false});
+  svg.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0 || !event.target.closest || event.target.closest(".vc-node")) { return; }
+    state.dragging = true; state.dragX = event.clientX; state.dragY = event.clientY;
+    state.panStartX = state.panX; state.panStartY = state.panY;
+    if (svg.setPointerCapture) { try { svg.setPointerCapture(event.pointerId); } catch (error) {} }
+  });
+  window.addEventListener("pointermove", function (event) {
+    if (!state.dragging) { return; }
+    state.panX = state.panStartX + event.clientX - state.dragX;
+    state.panY = state.panStartY + event.clientY - state.dragY;
+    applyTransform();
+  });
+  function endDrag() { state.dragging = false; }
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
+  applyFilters(); setStatus("Map ready. Select a node to inspect its connections.");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>VibeCheck Study Brief</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f4f8;
+  --panel: #ffffff;
+  --panel-alt: #f8fafc;
+  --text: #111827;
+  --muted: #556170;
+  --border: #d9e0e8;
+  --accent: #2154d6;
+  --accent-soft: #e8efff;
+  --code-bg: #eef1f6;
+  --danger: #b42318;
+  --danger-bg: #fdecea;
+  --danger-border: #f3c0ba;
+  --caution: #9a5b06;
+  --caution-bg: #fff5e0;
+  --caution-border: #efd096;
+  --ok: #067647;
+  --ok-bg: #ecfdf3;
+  --ok-border: #a9edc4;
+  --info-bg: #eef4ff;
+  --info-border: #c6d8ff;
+  --vc-bg: var(--bg);
+  --vc-panel: var(--panel);
+  --vc-panel-alt: var(--panel-alt);
+  --vc-text: var(--text);
+  --vc-muted: var(--muted);
+  --vc-border: var(--border);
+  --vc-accent: var(--accent);
+  --vc-accent-soft: var(--accent-soft);
+  --vc-ok: var(--ok);
+  --vc-ok-bg: var(--ok-bg);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1015;
+  --panel: #151c25;
+  --panel-alt: #1a232e;
+  --text: #e8eef6;
+  --muted: #9aa8b9;
+  --border: #2a3644;
+  --accent: #7fa6ff;
+  --accent-soft: #1b2a44;
+  --code-bg: #0f161e;
+  --danger: #ff9188;
+  --danger-bg: #3b1d1a;
+  --danger-border: #6d2e28;
+  --caution: #ffc46b;
+  --caution-bg: #382b15;
+  --caution-border: #6d5226;
+  --ok: #6ee7a8;
+  --ok-bg: #11271c;
+  --ok-border: #245c3d;
+  --info-bg: #16233a;
+  --info-border: #2f4a78;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1015;
+    --panel: #151c25;
+    --panel-alt: #1a232e;
+    --text: #e8eef6;
+    --muted: #9aa8b9;
+    --border: #2a3644;
+    --accent: #7fa6ff;
+    --accent-soft: #1b2a44;
+    --code-bg: #0f161e;
+    --danger: #ff9188;
+    --danger-bg: #3b1d1a;
+    --danger-border: #6d2e28;
+    --caution: #ffc46b;
+    --caution-bg: #382b15;
+    --caution-border: #6d5226;
+    --ok: #6ee7a8;
+    --ok-bg: #11271c;
+    --ok-border: #245c3d;
+    --info-bg: #16233a;
+    --info-border: #2f4a78;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--panel);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  z-index: 10;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .skip-link, .copy-btn, [data-theme-toggle] { display: none !important; }
+}
+
+.vc-shell { max-width: 1180px; margin: 0 auto; padding: 24px 18px 56px; }
+.vc-header { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.vc-header h1 { margin: 0 0 4px; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.vc-muted { color: var(--muted); }
+.vc-meta { margin: 0; color: var(--muted); }
+.vc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.vc-tab, .vc-btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.vc-tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 650; }
+.vc-panel { padding: 8px 0 24px; }
+.vc-section { margin: 22px 0; }
+.vc-section h2 { font-size: 1.25rem; }
+.vc-card-list { display: grid; gap: 14px; }
+.vc-flow-card, .vc-flashcard, .vc-scorecard, .vc-ai-section, .vc-readiness, .vc-fix-prompt-box {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+}
+.vc-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.vc-card-head h4 { margin: 0; }
+.vc-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.vc-overview-grid > div { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
+.vc-overview-grid h4 { margin: 0 0 6px; }
+.vc-chip-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.vc-chip-list li { background: var(--code-bg); border-radius: 999px; padding: 3px 9px; overflow-wrap: anywhere; }
+.vc-badge { display: inline-block; background: var(--code-bg); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; font-size: .82rem; }
+.vc-risk-fix_now { color: var(--danger); background: var(--danger-bg); border-color: var(--danger-border); }
+.vc-risk-fix_soon { color: var(--caution); background: var(--caution-bg); border-color: var(--caution-border); }
+.vc-pitch { font-size: 1.08rem; }
+.vc-flow-steps { padding-left: 1.4rem; }
+.vc-tour-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.vc-tour-item { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-wrap: anywhere; }
+.vc-tour-item:has(.vc-tour-check:checked) { border-color: var(--ok-border); background: var(--ok-bg); }
+.vc-tour-label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.vc-tour-details { margin: 8px 0 0; padding-left: 1.3rem; }
+.vc-tour-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.vc-progress { flex: 1 1 180px; min-width: 140px; height: 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.vc-progress-fill { display: block; width: 0; height: 100%; background: var(--accent); transition: width .18s ease; }
+.vc-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.vc-filters label { display: grid; gap: 4px; color: var(--muted); }
+.vc-filters select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.vc-question { font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere; }
+.vc-refs { padding-left: 1.2rem; }
+.vc-answer { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; overflow-wrap: anywhere; }
+.vc-rating { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.vc-scorecard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.vc-scorecard h4 { margin: 0 0 4px; }
+.vc-score-value { font-size: 1.4rem; font-weight: 700; margin: 0; }
+.vc-readiness { border-left: 4px solid var(--caution); }
+.vc-warning { color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 10px; padding: 10px; }
+.vc-code { background: var(--code-bg); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.vc-code-block { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); border-radius: 8px; padding: 12px; }
+.vc-error-banner { color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 10px; padding: 10px; }
+@media (max-width: 720px) {
+  .vc-shell { padding: 14px 10px 40px; }
+  .vc-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .vc-tab { white-space: nowrap; }
+  .vc-overview-grid { grid-template-columns: 1fr; }
+}
+@media print { .vc-tabs, .vc-btn, #vc-theme-toggle { display: none !important; } .vc-panel[hidden] { display: block !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#vc-brief-root">Skip to study deck</a><main id="vc-brief-root" class="vc-shell" data-schema="2.2" data-mode="interview" data-ai="false" data-incomplete="true" data-tour-key="c3ac77fa545a"><header class="vc-header"><div><h1 id="vc-brief-title">VibeCheck Study Brief</h1><p class="vc-meta">Target: <strong id="vc-brief-target">messy_app</strong></p><p id="vc-brief-meta" class="vc-meta">schema 2.2 · interview mode · AI disabled · incomplete true</p><p id="vc-brief-status" class="vc-muted" aria-live="polite"></p><div id="vc-brief-incomplete" class="vc-error-banner" role="status">This brief is incomplete because one or more inputs were incomplete.</div></div><button type="button" id="vc-theme-toggle" data-theme-toggle aria-pressed="false">Dark mode</button></header><div id="vc-tabs" class="vc-tabs" role="tablist" aria-label="Study deck sections"><button type="button" id="vc-tab-overview" class="vc-tab" role="tab" aria-selected="true" aria-controls="vc-panel-overview" data-tab="overview" tabindex="0">Overview</button><button type="button" id="vc-tab-tour" class="vc-tab" role="tab" aria-selected="false" aria-controls="vc-panel-tour" data-tab="tour" tabindex="-1">Reading tour</button><button type="button" id="vc-tab-flashcards" class="vc-tab" role="tab" aria-selected="false" aria-controls="vc-panel-flashcards" data-tab="flashcards" tabindex="-1">Flashcards</button><button type="button" id="vc-tab-posture" class="vc-tab" role="tab" aria-selected="false" aria-controls="vc-panel-posture" data-tab="posture" tabindex="-1">Posture</button></div><section id="vc-panel-overview" class="vc-panel" role="tabpanel" aria-labelledby="vc-tab-overview" tabindex="0"><section class="vc-section"><h2>30-second pitch</h2><p id="vc-pitch" class="vc-pitch">This repository is built with python and flask. Its graph shows 4 active layer(s), 1 API route(s), and 1 request flow(s). The current deploy posture is DO NOT DEPLOY — CRITICAL LEAKS, with 3 fix-now and 12 fix-soon finding(s).</p></section><section class="vc-section"><h2>System overview</h2><div class="vc-overview-grid"><div><h4>Architecture pattern</h4><p>Layered architecture across 4 layers: client → api → external → infra.</p></div><div><h4>Stack</h4><div id="vc-stack"><ul class="vc-chip-list"><li>python</li><li>flask</li></ul></div></div><div><h4>Layers</h4><div id="vc-layers"><ul class="vc-chip-list"><li>client: 1</li><li>api: 2</li><li>external: 3</li><li>infra: 1</li></ul></div></div><div><h4>Entrypoints</h4><div id="vc-entrypoints"><ul class="vc-chip-list"><li>app.py</li></ul></div></div><div><h4>External services</h4><div id="vc-external-services"><ul class="vc-chip-list"><li>example.invalid</li></ul></div></div><div><h4>Env contract</h4><div id="vc-env-contract"><ul><li>API_TOKEN: read in 1 file(s)</li><li>DATABASE_URL: read in 1 file(s)</li></ul></div></div></div></section><section class="vc-section"><h2>Request flows</h2><div id="vc-flow-list" class="vc-card-list"><article class="vc-flow-card" data-flow-id="flow:756c66152138" data-risk="fix_now"><header class="vc-card-head"><h4>GET /api/items</h4><span class="vc-badge vc-risk-fix_now">fix_now</span></header><p class="vc-meta-line"><strong>Route:</strong> GET /api/items · <strong>Auth:</strong> unguarded</p><p class="vc-meta-line"><strong>Env:</strong> API_TOKEN, DATABASE_URL</p><p class="vc-meta-line"><strong>Risks:</strong> fix_now finding in app.py A DATABASE_PASSWORD is written into the code in app.py requests is imported but not declared as a dependency in app.py Debug mode is switched on in app.py DATABASE_URL is read but not listed in .env.example in app.py</p><ol class="vc-flow-steps"><li>The browser client static/app.js starts the request.</li><li>The HTTP route GET /api/items is defined in app.py.</li><li>The request or event enters through app.py.</li><li>The flow reads environment variable(s) API_TOKEN and DATABASE_URL.</li><li>The flow calls the external service example.invalid.</li></ol></article></div></section></section><section id="vc-panel-tour" class="vc-panel" role="tabpanel" aria-labelledby="vc-tab-tour" tabindex="0" hidden><section class="vc-section"><h2>Guided reading tour</h2><p class="vc-muted">Check off each file as you understand its role. Progress is stored in this browser only.</p><ol id="vc-reading-tour" class="vc-tour-list"><li class="vc-tour-item" data-step="1" data-file="app.py"><label class="vc-tour-label"><input type="checkbox" class="vc-tour-check" data-step="1" data-file="app.py" aria-label="Mark step 1 complete: app.py"><span><strong>1.</strong> <code class="vc-code">app.py</code> <span class="vc-badge">api</span></span></label><p class="vc-tour-why">entrypoint; defines 1 API routes; calls 1 external services; reads 2 env variables; fan-out 4; fix_now finding; fix_soon finding; minor finding</p><ul class="vc-tour-details"><li><strong>Owns:</strong> Application entrypoint. Exports: API_TOKEN, DATABASE_PASSWORD, DATABASE_URL, DEBUG, app, helper, list_items, load_settings, send_report.</li><li><strong>Targets:</strong> /api/items, API_TOKEN, DATABASE_URL, example.invalid</li><li><strong>Env:</strong> API_TOKEN, DATABASE_URL</li><li><strong>Risks:</strong> A DATABASE_PASSWORD is written into the code, A placeholder was left in the code, An error is caught and then ignored</li><li class="vc-check-prompt"><strong>Check:</strong> Without looking, explain what app.py owns, who calls it, and what would break if it changed. Include the contract of API_TOKEN.</li></ul></li><li class="vc-tour-item" data-step="2" data-file="static/app.js"><label class="vc-tour-label"><input type="checkbox" class="vc-tour-check" data-step="2" data-file="static/app.js" aria-label="Mark step 2 complete: static/app.js"><span><strong>2.</strong> <code class="vc-code">static/app.js</code> <span class="vc-badge">client</span></span></label><p class="vc-tour-why">fan-out 1; fix_soon finding</p><ul class="vc-tour-details"><li><strong>Owns:</strong> Browser client script.</li><li><strong>Targets:</strong> /api/items</li><li><strong>Risks:</strong> &#x27;error&#x27; is defined but never used., An error is caught and then ignored, CORS is open to every origin</li><li class="vc-check-prompt"><strong>Check:</strong> Without looking, explain what static/app.js owns, who calls it, and what would break if it changed.</li></ul></li></ol></section><div class="vc-tour-controls"><span id="vc-tour-count" class="vc-muted">0 / 2 complete</span><div id="vc-tour-progress" class="vc-progress" role="progressbar" aria-label="Reading tour progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><span class="vc-progress-fill"></span></div><button type="button" id="vc-tour-reset" class="vc-btn">Reset progress</button></div></section><section id="vc-panel-flashcards" class="vc-panel" role="tabpanel" aria-labelledby="vc-tab-flashcards" tabindex="0" hidden><section class="vc-section"><h2>Interview questions</h2><div class="vc-filters"><label>Topic <select id="vc-filter-topic"><option value="all">All topics</option><option value="architecture">architecture</option><option value="data_flow">data flow</option><option value="security">security</option><option value="failure_modes">failure modes</option><option value="tradeoffs">tradeoffs</option><option value="operations">operations</option></select></label><label>Difficulty <select id="vc-filter-difficulty"><option value="all">All difficulties</option><option value="core">core</option><option value="deep_dive">deep dive</option><option value="curveball">curveball</option></select></label><label>Source <select id="vc-filter-source"><option value="all">All sources</option><option value="deterministic">Deterministic</option><option value="ai">Ai</option></select></label><p id="vc-deck-status" class="vc-muted" aria-live="polite">Showing 12 of 12 cards.</p></div><div id="vc-question-deck" class="vc-card-list"><article class="vc-flashcard" data-question-id="q:det:architecture:f8b63950" data-topic="architecture" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">architecture</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">What depends on app.py, and what would break if its interface changed? It has 4 graph connection(s).</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-0">Reveal answer</button><div id="vc-answer-0" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Module responsibility, coupling, and change-impact reasoning.</p><h4>Model answer</h4><p data-role="model-answer">app.py has 4 incoming and outgoing graph connections. A strong answer identifies its callers, downstream targets, and the contract that must remain stable during a refactor.</p><h4>Honest gap note</h4><p data-role="gap-note">Graph degree counts deterministic static edges and may omit dynamic imports, reflection, or runtime wiring.</p><h4>Follow-up</h4><p data-role="follow-up">Which callers of app.py need an integration test before this interface changes?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:data_flow:e866776b" data-topic="data_flow" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">data flow</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">Trace a request or event through static/app.js → GET /api/items (app.py) → example.invalid: what happens along this path, and where can it fail?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">static/app.js</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-1">Reveal answer</button><div id="vc-answer-1" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">End-to-end request tracing and dependency awareness.</p><h4>Model answer</h4><p data-role="model-answer">The graph traces static/app.js → GET /api/items (app.py) → example.invalid through 2 graph-grounded file(s). It touches external services example.invalid; environment names API_TOKEN, DATABASE_URL.</p><h4>Honest gap note</h4><p data-role="gap-note">Static graph edges do not prove runtime branch order, middleware order, or retry behavior.</p><h4>Follow-up</h4><p data-role="follow-up">Which step in static/app.js → GET /api/items (app.py) → example.invalid would you inspect first to verify authentication and failure handling?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:security:04f63c69" data-topic="security" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">security</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In `app.py`, review the finding: “A DATABASE_PASSWORD is written into the code”. How could this credential be compromised, rotated, removed from git history, and replaced with proper secret injection?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-2">Reveal answer</button><div id="vc-answer-2" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Credential compromise, rotation, and secret-management practice.</p><h4>Model answer</h4><p data-role="model-answer">Finding: “A DATABASE_PASSWORD is written into the code” in app.py. A strong answer treats the value as compromised, rotates it in the provider, removes it from git history, and injects it at runtime through a secret manager or environment variable. DATABASE_PASSWORD is set to a literal value (hunt************alue). The value is shown only in part.</p><h4>Honest gap note</h4><p data-role="gap-note">This answer relies on static scan evidence; confirm the live request path and deployment configuration.</p><h4>Follow-up</h4><p data-role="follow-up">Which rotation step and history cleanup would you verify before considering the credential safe?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:failure_modes:8f2042f7" data-topic="failure_modes" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">failure modes</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In `app.py`, the outbound request to `example.invalid` has no timeout — what happens if `example.invalid` hangs indefinitely?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-3">Reveal answer</button><div id="vc-answer-3" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Failure-mode reasoning for an external dependency without a bounded timeout.</p><h4>Model answer</h4><p data-role="model-answer">The graph connects app.py to example.invalid without a recorded timeout. A robust answer names the timeout, bounded retry policy, fallback response, and the signal that reports the failure.</p><h4>Honest gap note</h4><p data-role="gap-note">Timeout values and fallback behavior are not represented in the static graph and must be verified in source or runtime configuration.</p><h4>Follow-up</h4><p data-role="follow-up">What response should a user see when example.invalid hangs, and how would you test that path?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:tradeoffs:570c4a31" data-topic="tradeoffs" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">tradeoffs</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In app.py, should route handlers stay coupled to outbound HTTP calls and environment loading, or be isolated behind client and configuration seams?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-4">Reveal answer</button><div id="vc-answer-4" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Small-app modularity and dependency-boundary tradeoffs.</p><h4>Model answer</h4><p data-role="model-answer">The route and dependency setup are concentrated in app.py. A strong answer weighs the simplicity of one module against testability, configuration isolation, and clearer HTTP error handling.</p><h4>Honest gap note</h4><p data-role="gap-note">The graph shows co-location, not team size, release cadence, or expected growth.</p><h4>Follow-up</h4><p data-role="follow-up">Which test becomes easier if outbound HTTP is isolated behind a small client interface?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:operations:d64e9539" data-topic="operations" data-difficulty="core" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">operations</span><span class="vc-badge">core</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">What has to change before this project can move from DO NOT DEPLOY — CRITICAL LEAKS to READY TO SHIP?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">.gitignore</code></li><li><code class="vc-code">app.py</code></li><li><code class="vc-code">requirements.txt</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-5">Reveal answer</button><div id="vc-answer-5" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Deployment readiness and operational risk prioritization.</p><h4>Model answer</h4><p data-role="model-answer">The merged readiness state is DO NOT DEPLOY — CRITICAL LEAKS. The graph reports these reasons: 3 fix-now issue(s), including 2 leaked secret(s).</p><h4>Honest gap note</h4><p data-role="gap-note">Readiness is a static scan summary and does not verify a live deployment or production configuration.</p><h4>Follow-up</h4><p data-role="follow-up">Which readiness reason would you close first, and how would you verify it?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:architecture:078be718" data-topic="architecture" data-difficulty="deep_dive" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">architecture</span><span class="vc-badge">deep dive</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">What depends on GET /api/items (app.py), and what would break if its interface changed? It has 2 graph connection(s).</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-6">Reveal answer</button><div id="vc-answer-6" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Module responsibility, coupling, and change-impact reasoning.</p><h4>Model answer</h4><p data-role="model-answer">GET /api/items (app.py) has 2 incoming and outgoing graph connections. A strong answer identifies its callers, downstream targets, and the contract that must remain stable during a refactor.</p><h4>Honest gap note</h4><p data-role="gap-note">Graph degree counts deterministic static edges and may omit dynamic imports, reflection, or runtime wiring.</p><h4>Follow-up</h4><p data-role="follow-up">Which callers of GET /api/items (app.py) need an integration test before this interface changes?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:security:0b5d9c55" data-topic="security" data-difficulty="deep_dive" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">security</span><span class="vc-badge">deep dive</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In `requirements.txt`, review the finding: “reqeusts looks like a typo for requests”. How could dependency hijacking or slopsquatting exploit this, and what lockfile or resolver verification prevents it?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">requirements.txt</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-7">Reveal answer</button><div id="vc-answer-7" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Software-supply-chain integrity and dependency verification.</p><h4>Model answer</h4><p data-role="model-answer">Finding: “reqeusts looks like a typo for requests” in requirements.txt. A strong answer verifies the exact package name and source, rebuilds from a reviewed lockfile, and rejects unexpected resolver changes. reqeusts is only a small spelling change from the popular package requests.</p><h4>Honest gap note</h4><p data-role="gap-note">This answer relies on static scan evidence; confirm the live request path and deployment configuration. No route is connected to the finding in the graph.</p><h4>Follow-up</h4><p data-role="follow-up">What lockfile diff or package-name check would block this before installation?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:failure_modes:abdde65d" data-topic="failure_modes" data-difficulty="deep_dive" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">failure modes</span><span class="vc-badge">deep dive</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In `app.py`, examine the swallowed-error finding: “An error is caught and then ignored”. What hidden failure can this create, and how should the error be logged or surfaced?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-8">Reveal answer</button><div id="vc-answer-8" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Failure visibility, error handling, and observability.</p><h4>Model answer</h4><p data-role="model-answer">The finding reports that an error in app.py is discarded. A good answer names the affected operation, the user-visible failure mode, a bounded log or error response, and a test that proves the error is no longer silent.</p><h4>Honest gap note</h4><p data-role="gap-note">The static finding shows the swallowed error path but not the runtime frequency or downstream business impact.</p><h4>Follow-up</h4><p data-role="follow-up">What log field or response code would let an operator diagnose this failure?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:tradeoffs:3382854d" data-topic="tradeoffs" data-difficulty="deep_dive" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">tradeoffs</span><span class="vc-badge">deep dive</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">Should the browser client static/app.js stay tightly coupled to the backend API contract in app.py, or should the contract be versioned?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">app.py</code></li><li><code class="vc-code">static/app.js</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-9">Reveal answer</button><div id="vc-answer-9" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Frontend/backend contract ownership and change tradeoffs.</p><h4>Model answer</h4><p data-role="model-answer">The graph links static/app.js to the backend route in app.py. A strong answer weighs a simple shared contract against versioning, typed boundaries, and independent client releases.</p><h4>Honest gap note</h4><p data-role="gap-note">The graph records the call edge but not API versioning or compatibility guarantees.</p><h4>Follow-up</h4><p data-role="follow-up">What breaks first when the backend response shape changes?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:operations:f65ee6ed" data-topic="operations" data-difficulty="deep_dive" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">operations</span><span class="vc-badge">deep dive</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">Which environment contract, health check, or deployment setting is still missing from the graph?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">.env.example</code></li><li><code class="vc-code">.gitignore</code></li><li><code class="vc-code">app.py</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-10">Reveal answer</button><div id="vc-answer-10" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Configuration contract and operational completeness.</p><h4>Model answer</h4><p data-role="model-answer">A complete operational answer names required environment variables without values, a startup health check, and a reproducible install or deploy command grounded in .env.example, .gitignore, app.py.</p><h4>Honest gap note</h4><p data-role="gap-note">The graph records names and topology only; it cannot prove that a setting is configured correctly in production.</p><h4>Follow-up</h4><p data-role="follow-up">How would you verify a fresh deployment from an empty environment?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article><article class="vc-flashcard" data-question-id="q:det:security:c15f46d4" data-topic="security" data-difficulty="curveball" data-source="deterministic"><div class="vc-badge-row"><span class="vc-badge">security</span><span class="vc-badge">curveball</span><span class="vc-badge">deterministic</span></div><p class="vc-question" data-role="question">In `static/app.js`, review the finding: “CORS is open to every origin”. What trust boundary does this expose, how could an unauthorized caller cross it, and where is authentication enforced?</p><ul class="vc-refs" data-role="refs"><li><code class="vc-code">static/app.js</code></li><li><code class="vc-code">GET /api/items</code></li></ul><button type="button" class="vc-btn" data-role="reveal" aria-expanded="false" aria-controls="vc-answer-11">Reveal answer</button><div id="vc-answer-11" class="vc-answer" data-role="answer" hidden><h4>What it tests</h4><p data-role="what-it-tests">Authentication, authorization, and trust-boundary review.</p><h4>Model answer</h4><p data-role="model-answer">Finding: “CORS is open to every origin” in static/app.js. A strong answer identifies the exposed trust boundary, explains how an unauthorized caller could cross it, and places the enforcement at the server boundary where every request passes. cors() with no options, or with origin &#x27;*&#x27;, lets any website call this API.</p><h4>Honest gap note</h4><p data-role="gap-note">This answer relies on static scan evidence; confirm the live request path and deployment configuration.</p><h4>Follow-up</h4><p data-role="follow-up">Which request should return 401 or 403, and where would you test that rejection?</p><div class="vc-rating" role="group" aria-label="Self rating"><span class="vc-muted">Rate yourself:</span><button type="button" class="vc-btn" data-rating="got_it" aria-pressed="false">Got it</button><button type="button" class="vc-btn" data-rating="review" aria-pressed="false">Review again</button><button type="button" class="vc-btn" data-rating="skip" aria-pressed="false">Skip</button><span data-role="rating-status" aria-live="polite"></span></div></div></article></div></section></section><section id="vc-panel-posture" class="vc-panel" role="tabpanel" aria-labelledby="vc-tab-posture" tabindex="0" hidden><section class="vc-section"><h2>Production posture</h2><div id="vc-readiness" class="vc-readiness" data-state="DO NOT DEPLOY — CRITICAL LEAKS"><strong>DO NOT DEPLOY — CRITICAL LEAKS</strong><ul><li>3 fix-now issue(s), including 2 leaked secret(s)</li></ul></div><div id="vc-scorecards" class="vc-scorecard-grid"><article class="vc-scorecard" data-lens="architecture" data-status="pass" data-score="100"><h4>Architecture</h4><p class="vc-score-value">100 <span class="vc-badge">pass</span></p><p class="vc-muted">0 finding(s)</p><p class=vc-muted>No findings across 3 architecture rules.</p></article><article class="vc-scorecard" data-lens="boundaries" data-status="pass" data-score="100"><h4>Boundaries</h4><p class="vc-score-value">100 <span class="vc-badge">pass</span></p><p class="vc-muted">0 finding(s)</p><p class=vc-muted>No findings across 3 boundaries rules.</p></article><article class="vc-scorecard" data-lens="ops" data-status="pass" data-score="100"><h4>Operations</h4><p class="vc-score-value">100 <span class="vc-badge">pass</span></p><p class="vc-muted">0 finding(s)</p><p class=vc-muted>No findings across 3 ops rules.</p></article><article class="vc-scorecard" data-lens="reliability" data-status="warn" data-score="87"><h4>Reliability</h4><p class="vc-score-value">87 <span class="vc-badge">warn</span></p><p class="vc-muted">2 finding(s)</p><p class=vc-muted>2 finding(s): 0 fix_now, 1 fix_soon, 1 minor.</p><p class=vc-muted>Top rules: vibecheck.lens.reliability.missing-healthcheck, vibecheck.lens.reliability.missing-outbound-timeout</p></article></div></section><div id="vc-strengths"><section class="vc-section"><h3>Strengths</h3><ul class="vc-list"><li>Architecture lens passed with score 100.</li><li>Boundaries lens passed with score 100.</li><li>Operations lens passed with score 100.</li><li>No dependency cycles were detected.</li><li>No orphan modules were detected.</li></ul></section></div><div id="vc-gaps"><section class="vc-section"><h3>Honest gaps</h3><ul><li>fix_now finding: A .env file exists but git would commit it (.gitignore).</li><li>fix_now finding: A DATABASE_PASSWORD is written into the code (app.py).</li><li>fix_now finding: reqeusts looks like a typo for requests (requirements.txt).</li><li>fix_soon finding: requests is imported but not declared as a dependency (app.py).</li><li>fix_soon finding: Debug mode is switched on (app.py).</li><li>fix_soon finding: DATABASE_URL is read but not listed in .env.example (app.py).</li><li>fix_soon finding: A placeholder was left in the code (app.py).</li><li>fix_soon finding: Do not catch blind exception: `Exception` (app.py).</li><li>fix_soon finding: An error is caught and then ignored (app.py).</li><li>fix_soon finding: Outbound request has no timeout (app.py).</li><li>fix_soon finding: helper() does nothing (app.py).</li><li>fix_soon finding: CORS is open to every origin (static/app.js).</li><li>Reliability lens: 2 finding(s): 0 fix_now, 1 fix_soon, 1 minor.</li></ul></section></div><div id="vc-next-steps"><section class="vc-section"><h3>Next steps</h3><ul><li>Fix A .env file exists but git would commit it in .gitignore.</li><li>Fix A DATABASE_PASSWORD is written into the code in app.py.</li><li>Fix reqeusts looks like a typo for requests in requirements.txt.</li><li>Review vibecheck.lens.reliability.missing-healthcheck from the Reliability lens.</li><li>Review vibecheck.lens.reliability.missing-outbound-timeout from the Reliability lens.</li></ul></section></div><div class="vc-fix-prompt-box"><button id="vc-copy-fix-prompt" type="button" class="copy-btn" data-copy-target="vc-fix-prompt" data-label="Copy fix prompt">Copy fix prompt</button><pre id="vc-fix-prompt" class="vc-code-block" hidden>Fix the highest-priority VibeCheck brief gaps for messy_app without weakening tests or hiding findings.
+Priority next steps: Fix A .env file exists but git would commit it in .gitignore.; Fix A DATABASE_PASSWORD is written into the code in app.py.; Fix reqeusts looks like a typo for requests in requirements.txt.
+Honest gaps: fix_now finding: A .env file exists but git would commit it (.gitignore).; fix_now finding: A DATABASE_PASSWORD is written into the code (app.py).; fix_now finding: reqeusts looks like a typo for requests (requirements.txt).; fix_soon finding: requests is imported but not declared as a dependency (app.py).; fix_soon finding: Debug mode is switched on (app.py).</pre><span id="vc-copy-status" class="vc-muted" aria-live="polite"></span></div></section><script type="application/json" id="vc-brief-data">{"schema_version":"2.2","generated_at":"2026-12-28T15:07:58Z","target":"messy_app","mode":"interview","ai_enriched":false,"ai_status":{"requested":false,"dry_run":false,"state":"disabled","provider":null,"model":null,"files_considered":0,"token_estimate":0,"reason":"","dropped_references":0,"warnings":[]},"overview":{"stack":["python","flask"],"architecture_pattern":"Layered architecture across 4 layers: client → api → external → infra.","layer_inventory":["client: 1","api: 2","external: 3","infra: 1"],"entrypoints":["app.py"],"external_services":["example.invalid"],"env_contract_summary":["API_TOKEN: read in 1 file(s)","DATABASE_URL: read in 1 file(s)"],"elevator_pitch":"This repository is built with python and flask. Its graph shows 4 active layer(s), 1 API route(s), and 1 request flow(s). The current deploy posture is DO NOT DEPLOY — CRITICAL LEAKS, with 3 fix-now and 12 fix-soon finding(s)."},"flows":[{"id":"flow:756c66152138","title":"GET /api/items","entry":"static/app.js","exit":"app.py","method":"GET","path":"/api/items","steps":["The browser client static/app.js starts the request.","The HTTP route GET /api/items is defined in app.py.","The request or event enters through app.py.","The flow reads environment variable(s) API_TOKEN and DATABASE_URL.","The flow calls the external service example.invalid."],"auth_status":"unguarded","env_vars":["API_TOKEN","DATABASE_URL"],"risks":["fix_now finding in app.py","A DATABASE_PASSWORD is written into the code in app.py","requests is imported but not declared as a dependency in app.py","Debug mode is switched on in app.py","DATABASE_URL is read but not listed in .env.example in app.py"],"risk":"fix_now"}],"reading_tour":[{"step":1,"file":"app.py","layer":"api","why_read_first":"entrypoint; defines 1 API routes; calls 1 external services; reads 2 env variables; fan-out 4; fix_now finding; fix_soon finding; minor finding","what_it_owns":"Application entrypoint. Exports: API_TOKEN, DATABASE_PASSWORD, DATABASE_URL, DEBUG, app, helper, list_items, load_settings, send_report.","upstream_callers":[],"downstream_targets":["/api/items","API_TOKEN","DATABASE_URL","example.invalid"],"env_vars":["API_TOKEN","DATABASE_URL"],"key_risks":["A DATABASE_PASSWORD is written into the code","A placeholder was left in the code","An error is caught and then ignored"],"check_understanding_prompt":"Without looking, explain what app.py owns, who calls it, and what would break if it changed. Include the contract of API_TOKEN."},{"step":2,"file":"static/app.js","layer":"client","why_read_first":"fan-out 1; fix_soon finding","what_it_owns":"Browser client script.","upstream_callers":[],"downstream_targets":["/api/items"],"env_vars":[],"key_risks":["'error' is defined but never used.","An error is caught and then ignored","CORS is open to every origin"],"check_understanding_prompt":"Without looking, explain what static/app.js owns, who calls it, and what would break if it changed."}],"posture":{"deploy_readiness":{"state":"DO NOT DEPLOY — CRITICAL LEAKS","label":"DO NOT DEPLOY — CRITICAL LEAKS","reasons":["3 fix-now issue(s), including 2 leaked secret(s)"],"fix_now_count":3,"fix_soon_count":12,"critical_secret_count":2,"incomplete":true},"lens_scorecards":[{"lens":"architecture","title":"Architecture","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 architecture rules.","top_rules":[]},{"lens":"boundaries","title":"Boundaries","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 boundaries rules.","top_rules":[]},{"lens":"ops","title":"Operations","status":"pass","score":100,"finding_count":0,"fix_now":0,"fix_soon":0,"minor":0,"rationale":"No findings across 3 ops rules.","top_rules":[]},{"lens":"reliability","title":"Reliability","status":"warn","score":87,"finding_count":2,"fix_now":0,"fix_soon":1,"minor":1,"rationale":"2 finding(s): 0 fix_now, 1 fix_soon, 1 minor.","top_rules":["vibecheck.lens.reliability.missing-healthcheck","vibecheck.lens.reliability.missing-outbound-timeout"]}],"strengths":["Architecture lens passed with score 100.","Boundaries lens passed with score 100.","Operations lens passed with score 100.","No dependency cycles were detected.","No orphan modules were detected."],"gaps":["fix_now finding: A .env file exists but git would commit it (.gitignore).","fix_now finding: A DATABASE_PASSWORD is written into the code (app.py).","fix_now finding: reqeusts looks like a typo for requests (requirements.txt).","fix_soon finding: requests is imported but not declared as a dependency (app.py).","fix_soon finding: Debug mode is switched on (app.py).","fix_soon finding: DATABASE_URL is read but not listed in .env.example (app.py).","fix_soon finding: A placeholder was left in the code (app.py).","fix_soon finding: Do not catch blind exception: `Exception` (app.py).","fix_soon finding: An error is caught and then ignored (app.py).","fix_soon finding: Outbound request has no timeout (app.py).","fix_soon finding: helper() does nothing (app.py).","fix_soon finding: CORS is open to every origin (static/app.js).","Reliability lens: 2 finding(s): 0 fix_now, 1 fix_soon, 1 minor."],"next_steps":["Fix A .env file exists but git would commit it in .gitignore.","Fix A DATABASE_PASSWORD is written into the code in app.py.","Fix reqeusts looks like a typo for requests in requirements.txt.","Review vibecheck.lens.reliability.missing-healthcheck from the Reliability lens.","Review vibecheck.lens.reliability.missing-outbound-timeout from the Reliability lens."]},"questions":[{"id":"q:det:architecture:f8b63950","topic":"architecture","difficulty":"core","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"What depends on app.py, and what would break if its interface changed? It has 4 graph connection(s).","what_it_tests":"Module responsibility, coupling, and change-impact reasoning.","model_answer":"app.py has 4 incoming and outgoing graph connections. A strong answer identifies its callers, downstream targets, and the contract that must remain stable during a refactor.","honest_gap_note":"Graph degree counts deterministic static edges and may omit dynamic imports, reflection, or runtime wiring.","follow_up":"Which callers of app.py need an integration test before this interface changes?","source":"deterministic"},{"id":"q:det:data_flow:e866776b","topic":"data_flow","difficulty":"core","grounded_files":["app.py","static/app.js"],"grounded_routes":["GET /api/items"],"question":"Trace a request or event through static/app.js → GET /api/items (app.py) → example.invalid: what happens along this path, and where can it fail?","what_it_tests":"End-to-end request tracing and dependency awareness.","model_answer":"The graph traces static/app.js → GET /api/items (app.py) → example.invalid through 2 graph-grounded file(s). It touches external services example.invalid; environment names API_TOKEN, DATABASE_URL.","honest_gap_note":"Static graph edges do not prove runtime branch order, middleware order, or retry behavior.","follow_up":"Which step in static/app.js → GET /api/items (app.py) → example.invalid would you inspect first to verify authentication and failure handling?","source":"deterministic"},{"id":"q:det:security:04f63c69","topic":"security","difficulty":"core","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"In `app.py`, review the finding: “A DATABASE_PASSWORD is written into the code”. How could this credential be compromised, rotated, removed from git history, and replaced with proper secret injection?","what_it_tests":"Credential compromise, rotation, and secret-management practice.","model_answer":"Finding: “A DATABASE_PASSWORD is written into the code” in app.py. A strong answer treats the value as compromised, rotates it in the provider, removes it from git history, and injects it at runtime through a secret manager or environment variable. DATABASE_PASSWORD is set to a literal value (hunt************alue). The value is shown only in part.","honest_gap_note":"This answer relies on static scan evidence; confirm the live request path and deployment configuration.","follow_up":"Which rotation step and history cleanup would you verify before considering the credential safe?","source":"deterministic"},{"id":"q:det:failure_modes:8f2042f7","topic":"failure_modes","difficulty":"core","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"In `app.py`, the outbound request to `example.invalid` has no timeout — what happens if `example.invalid` hangs indefinitely?","what_it_tests":"Failure-mode reasoning for an external dependency without a bounded timeout.","model_answer":"The graph connects app.py to example.invalid without a recorded timeout. A robust answer names the timeout, bounded retry policy, fallback response, and the signal that reports the failure.","honest_gap_note":"Timeout values and fallback behavior are not represented in the static graph and must be verified in source or runtime configuration.","follow_up":"What response should a user see when example.invalid hangs, and how would you test that path?","source":"deterministic"},{"id":"q:det:tradeoffs:570c4a31","topic":"tradeoffs","difficulty":"core","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"In app.py, should route handlers stay coupled to outbound HTTP calls and environment loading, or be isolated behind client and configuration seams?","what_it_tests":"Small-app modularity and dependency-boundary tradeoffs.","model_answer":"The route and dependency setup are concentrated in app.py. A strong answer weighs the simplicity of one module against testability, configuration isolation, and clearer HTTP error handling.","honest_gap_note":"The graph shows co-location, not team size, release cadence, or expected growth.","follow_up":"Which test becomes easier if outbound HTTP is isolated behind a small client interface?","source":"deterministic"},{"id":"q:det:operations:d64e9539","topic":"operations","difficulty":"core","grounded_files":[".gitignore","app.py","requirements.txt"],"grounded_routes":["GET /api/items"],"question":"What has to change before this project can move from DO NOT DEPLOY — CRITICAL LEAKS to READY TO SHIP?","what_it_tests":"Deployment readiness and operational risk prioritization.","model_answer":"The merged readiness state is DO NOT DEPLOY — CRITICAL LEAKS. The graph reports these reasons: 3 fix-now issue(s), including 2 leaked secret(s).","honest_gap_note":"Readiness is a static scan summary and does not verify a live deployment or production configuration.","follow_up":"Which readiness reason would you close first, and how would you verify it?","source":"deterministic"},{"id":"q:det:architecture:078be718","topic":"architecture","difficulty":"deep_dive","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"What depends on GET /api/items (app.py), and what would break if its interface changed? It has 2 graph connection(s).","what_it_tests":"Module responsibility, coupling, and change-impact reasoning.","model_answer":"GET /api/items (app.py) has 2 incoming and outgoing graph connections. A strong answer identifies its callers, downstream targets, and the contract that must remain stable during a refactor.","honest_gap_note":"Graph degree counts deterministic static edges and may omit dynamic imports, reflection, or runtime wiring.","follow_up":"Which callers of GET /api/items (app.py) need an integration test before this interface changes?","source":"deterministic"},{"id":"q:det:security:0b5d9c55","topic":"security","difficulty":"deep_dive","grounded_files":["requirements.txt"],"grounded_routes":[],"question":"In `requirements.txt`, review the finding: “reqeusts looks like a typo for requests”. How could dependency hijacking or slopsquatting exploit this, and what lockfile or resolver verification prevents it?","what_it_tests":"Software-supply-chain integrity and dependency verification.","model_answer":"Finding: “reqeusts looks like a typo for requests” in requirements.txt. A strong answer verifies the exact package name and source, rebuilds from a reviewed lockfile, and rejects unexpected resolver changes. reqeusts is only a small spelling change from the popular package requests.","honest_gap_note":"This answer relies on static scan evidence; confirm the live request path and deployment configuration. No route is connected to the finding in the graph.","follow_up":"What lockfile diff or package-name check would block this before installation?","source":"deterministic"},{"id":"q:det:failure_modes:abdde65d","topic":"failure_modes","difficulty":"deep_dive","grounded_files":["app.py"],"grounded_routes":["GET /api/items"],"question":"In `app.py`, examine the swallowed-error finding: “An error is caught and then ignored”. What hidden failure can this create, and how should the error be logged or surfaced?","what_it_tests":"Failure visibility, error handling, and observability.","model_answer":"The finding reports that an error in app.py is discarded. A good answer names the affected operation, the user-visible failure mode, a bounded log or error response, and a test that proves the error is no longer silent.","honest_gap_note":"The static finding shows the swallowed error path but not the runtime frequency or downstream business impact.","follow_up":"What log field or response code would let an operator diagnose this failure?","source":"deterministic"},{"id":"q:det:tradeoffs:3382854d","topic":"tradeoffs","difficulty":"deep_dive","grounded_files":["app.py","static/app.js"],"grounded_routes":["GET /api/items"],"question":"Should the browser client static/app.js stay tightly coupled to the backend API contract in app.py, or should the contract be versioned?","what_it_tests":"Frontend/backend contract ownership and change tradeoffs.","model_answer":"The graph links static/app.js to the backend route in app.py. A strong answer weighs a simple shared contract against versioning, typed boundaries, and independent client releases.","honest_gap_note":"The graph records the call edge but not API versioning or compatibility guarantees.","follow_up":"What breaks first when the backend response shape changes?","source":"deterministic"},{"id":"q:det:operations:f65ee6ed","topic":"operations","difficulty":"deep_dive","grounded_files":[".env.example",".gitignore","app.py"],"grounded_routes":["GET /api/items"],"question":"Which environment contract, health check, or deployment setting is still missing from the graph?","what_it_tests":"Configuration contract and operational completeness.","model_answer":"A complete operational answer names required environment variables without values, a startup health check, and a reproducible install or deploy command grounded in .env.example, .gitignore, app.py.","honest_gap_note":"The graph records names and topology only; it cannot prove that a setting is configured correctly in production.","follow_up":"How would you verify a fresh deployment from an empty environment?","source":"deterministic"},{"id":"q:det:security:c15f46d4","topic":"security","difficulty":"curveball","grounded_files":["static/app.js"],"grounded_routes":["GET /api/items"],"question":"In `static/app.js`, review the finding: “CORS is open to every origin”. What trust boundary does this expose, how could an unauthorized caller cross it, and where is authentication enforced?","what_it_tests":"Authentication, authorization, and trust-boundary review.","model_answer":"Finding: “CORS is open to every origin” in static/app.js. A strong answer identifies the exposed trust boundary, explains how an unauthorized caller could cross it, and places the enforcement at the server boundary where every request passes. cors() with no options, or with origin '*', lets any website call this API.","honest_gap_note":"This answer relies on static scan evidence; confirm the live request path and deployment configuration.","follow_up":"Which request should return 401 or 403, and where would you test that rejection?","source":"deterministic"}],"mermaid":"flowchart LR\n%% vibecheck schema 2.1\nsubgraph lane_client[\"Client / UI\"]\n  n001[\"static/app.js\"]\nend\nsubgraph lane_api[\"API \u0026 Routes\"]\n  n002[\"app.py\"]\n  n003[\"/api/items\u003cbr/\u003eapp.py\"]\nend\nsubgraph lane_external[\"External Services\"]\n  n004[\"API_TOKEN\u003cbr/\u003eapp.py\"]\n  n005[\"DATABASE_URL\u003cbr/\u003eapp.py\"]\n  n006[\"example.invalid\u003cbr/\u003eapp.py\"]\nend\nsubgraph lane_infra[\"Infrastructure\"]\n  n007[\"requirements.txt\"]\nend\nclass n001 risk_fix_soon\nclass n002 risk_fix_now\nclass n005 risk_fix_soon\nclass n006 risk_fix_soon\nclass n007 risk_fix_now\nn001 --\u003e|\"GET /api/items\"| n003\nn002 --\u003e|\"GET\"| n003\nn002 --\u003e|\"calls example.invalid\"| n006\nn002 --\u003e|\"API_TOKEN\"| n004\nn002 --\u003e|\"DATABASE_URL\"| n005\nclassDef risk_fix_now fill:#fdecea,stroke:#b42318,color:#7a160f,stroke-width:2px\nclassDef risk_fix_soon fill:#fff5e0,stroke:#9a5b06,color:#6b3e00,stroke-width:2px\nclassDef risk_minor fill:#eef4ff,stroke:#2154d6,color:#173a8f,stroke-width:1px\n","excluded_symbols":[],"excluded_routes":[],"ai_sections":{},"warnings":["The brief is incomplete because its inputs were incomplete."],"incomplete":true}</script></main>
+<script>
+(function () {
+  "use strict";
+  var key = "vibecheck-theme";
+  var root = document.documentElement;
+  var toggle = document.querySelector("[data-theme-toggle]");
+  function stored() { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
+  function prefersDark() { return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  function apply(theme) {
+    var dark = theme === "dark";
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    if (toggle) {
+      toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+      toggle.textContent = dark ? "Light mode" : "Dark mode";
+    }
+  }
+  apply(stored() || (prefersDark() ? "dark" : "light"));
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(next);
+      try { window.localStorage.setItem(key, next); } catch (error) {}
+    });
+  }
+})();
+</script><script>
+(function () {
+  "use strict";
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("#vc-tabs [role=tab]"));
+  function activate(tab, focus) {
+    tabs.forEach(function (item) {
+      var selected = item === tab;
+      item.setAttribute("aria-selected", selected ? "true" : "false");
+      item.tabIndex = selected ? 0 : -1;
+      var panel = document.getElementById(item.getAttribute("aria-controls"));
+      if (panel) { panel.hidden = !selected; }
+    });
+    if (focus) { tab.focus(); }
+  }
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener("click", function () { activate(tab, false); });
+    tab.addEventListener("keydown", function (event) {
+      var next = index;
+      if (event.key === "ArrowRight") { next = (index + 1) % tabs.length; }
+      else if (event.key === "ArrowLeft") { next = (index - 1 + tabs.length) % tabs.length; }
+      else if (event.key === "Home") { next = 0; }
+      else if (event.key === "End") { next = tabs.length - 1; }
+      else { return; }
+      event.preventDefault();
+      activate(tabs[next], true);
+    });
+  });
+  var tourKey = "vibecheck-brief-tour:c3ac77fa545a";
+  var checks = Array.prototype.slice.call(document.querySelectorAll(".vc-tour-check"));
+  var progress = document.getElementById("vc-tour-progress");
+  var count = document.getElementById("vc-tour-count");
+  var reset = document.getElementById("vc-tour-reset");
+  var status = document.getElementById("vc-brief-status");
+  function storageWorks() {
+    try {
+      var probe = "__vc_probe__";
+      window.localStorage.setItem(probe, "1");
+      window.localStorage.removeItem(probe);
+      return true;
+    } catch (error) { return false; }
+  }
+  var canStore = storageWorks();
+  if (!canStore && status) { status.textContent = "Progress is not saved in this browser."; }
+  function selectedEntries() {
+    return checks.filter(function (input) { return input.checked; }).map(function (input) {
+      return input.getAttribute("data-step") + ":" + input.getAttribute("data-file");
+    });
+  }
+  function updateProgress() {
+    var done = selectedEntries().length;
+    if (progress) { progress.setAttribute("aria-valuenow", String(done)); }
+    if (count) { count.textContent = done + " / " + checks.length + " complete"; }
+    var fill = progress ? progress.querySelector(".vc-progress-fill") : null;
+    if (fill) { fill.style.width = (checks.length ? Math.round(100 * done / checks.length) : 0) + "%"; }
+  }
+  function saveProgress() {
+    if (!canStore) { return; }
+    try {
+      window.localStorage.setItem(tourKey, JSON.stringify({ version: 1, checked: selectedEntries() }));
+    } catch (error) {
+      canStore = false;
+      if (status) { status.textContent = "Progress is not saved in this browser."; }
+    }
+  }
+  function restoreProgress() {
+    if (!canStore) { return; }
+    try {
+      var raw = window.localStorage.getItem(tourKey);
+      if (!raw || raw.length > 200000) { return; }
+      var saved = JSON.parse(raw);
+      if (!saved || saved.version !== 1 || !Array.isArray(saved.checked)) { return; }
+      var known = {};
+      checks.forEach(function (input) {
+        known[input.getAttribute("data-step") + ":" + input.getAttribute("data-file")] = true;
+      });
+      saved.checked.forEach(function (entry) {
+        if (typeof entry === "string" && known[entry]) {
+          checks.forEach(function (input) {
+            if (input.getAttribute("data-step") + ":" + input.getAttribute("data-file") === entry) {
+              input.checked = true;
+            }
+          });
+        }
+      });
+    } catch (error) {}
+  }
+  checks.forEach(function (input) {
+    input.addEventListener("change", function () { updateProgress(); saveProgress(); });
+  });
+  if (reset) {
+    reset.addEventListener("click", function () {
+      checks.forEach(function (input) { input.checked = false; });
+      updateProgress();
+      if (canStore) { try { window.localStorage.removeItem(tourKey); } catch (error) {} }
+    });
+  }
+  restoreProgress();
+  updateProgress();
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".vc-flashcard"));
+  var topic = document.getElementById("vc-filter-topic");
+  var difficulty = document.getElementById("vc-filter-difficulty");
+  var source = document.getElementById("vc-filter-source");
+  var deckStatus = document.getElementById("vc-deck-status");
+  function applyFilters() {
+    var shown = 0;
+    cards.forEach(function (card) {
+      var ok = (!topic || topic.value === "all" || card.getAttribute("data-topic") === topic.value)
+        && (!difficulty || difficulty.value === "all" || card.getAttribute("data-difficulty") === difficulty.value)
+        && (!source || source.value === "all" || card.getAttribute("data-source") === source.value);
+      card.hidden = !ok;
+      if (ok) { shown += 1; }
+    });
+    if (deckStatus) { deckStatus.textContent = "Showing " + shown + " of " + cards.length + " cards."; }
+  }
+  [topic, difficulty, source].forEach(function (control) {
+    if (control) { control.addEventListener("change", applyFilters); }
+  });
+  applyFilters();
+  cards.forEach(function (card) {
+    var reveal = card.querySelector("[data-role=reveal]");
+    var answer = card.querySelector("[data-role=answer]");
+    if (reveal && answer) {
+      reveal.addEventListener("click", function () {
+        var expanded = reveal.getAttribute("aria-expanded") === "true";
+        reveal.setAttribute("aria-expanded", expanded ? "false" : "true");
+        reveal.textContent = expanded ? "Reveal answer" : "Hide answer";
+        answer.hidden = expanded;
+      });
+    }
+    var ratingStatus = card.querySelector("[data-role=rating-status]");
+    var ratingButtons = Array.prototype.slice.call(card.querySelectorAll("[data-rating]"));
+    if (ratingStatus) { ratingStatus.textContent = "Not rated"; }
+    ratingButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        ratingButtons.forEach(function (other) { other.setAttribute("aria-pressed", "false"); });
+        button.setAttribute("aria-pressed", "true");
+        card.setAttribute("data-self-rating", button.getAttribute("data-rating"));
+        var labels = { got_it: "Got it", review: "Review again", skip: "Skipped" };
+        if (ratingStatus) {
+          ratingStatus.textContent = "Rated: " + (labels[button.getAttribute("data-rating")] || "done");
+        }
+      });
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") { return; }
+    cards.forEach(function (card) {
+      var reveal = card.querySelector("[data-role=reveal]");
+      var answer = card.querySelector("[data-role=answer]");
+      if (reveal && answer && !answer.hidden) {
+        reveal.setAttribute("aria-expanded", "false");
+        reveal.textContent = "Reveal answer";
+        answer.hidden = true;
+      }
+    });
+  });
+})();
+</script><script>
+(function () {
+  "use strict";
+  var statusId = "vc-copy-status";
+  function announce(message) {
+    var status = statusId ? document.getElementById(statusId) : null;
+    if (status) { status.textContent = message; }
+  }
+  function fallback(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "readonly");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (error) {}
+    document.body.removeChild(area);
+  }
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest
+      ? event.target.closest("[data-copy-target]") : null;
+    if (!button) { return; }
+    var target = document.getElementById(button.getAttribute("data-copy-target") || "");
+    if (!target || !target.textContent) { return; }
+    var text = target.textContent;
+    var label = button.getAttribute("data-label") || button.textContent;
+    button.setAttribute("data-label", label);
+    function done() {
+      button.textContent = "Copied";
+      window.setTimeout(function () { button.textContent = label; }, 1400);
+      announce("Copied to clipboard");
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          fallback(text); done();
+        });
+      } else {
+        fallback(text); done();
+      }
+    } catch (error) { fallback(text); done(); }
+  });
+})();
+</script>
+</body>
+</html>

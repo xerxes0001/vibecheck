@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from vibecheck.models import ScannerState
 from vibecheck.runners.semgrep import SemgrepRunner, _parse_semgrep_output, _short_rule
 
 SEMGREP_JSON = json.dumps(
@@ -37,12 +38,12 @@ def test_parser_maps_severity_and_location():
 
     assert len(findings) == 2
     debug = next(item for item in findings if item.rule == "python.debug-true")
-    assert debug.severity.value == "medium"
+    assert debug.severity.value == "fix_soon"
     assert debug.file == "app.py"
     assert debug.line == 7
 
     unsafe_eval = next(item for item in findings if item.rule == "python.eval")
-    assert unsafe_eval.severity.value == "high"
+    assert unsafe_eval.severity.value == "fix_now"
 
 
 def test_duplicate_results_collapse():
@@ -57,11 +58,31 @@ def test_missing_bundled_config_is_reported(tmp_path):
 
     result = runner.run_with_status(tmp_path)
 
-    assert result.status == "failed"
+    assert result.status is ScannerState.FAILED
 
 
 def test_missing_binary_returns_missing_status(tmp_path):
     result = SemgrepRunner(binary="vibecheck-semgrep-that-does-not-exist").run_with_status(tmp_path)
 
-    assert result.status == "missing"
-    assert result.findings == []
+    assert result.status is ScannerState.MISSING
+    assert result.findings == ()
+
+
+def test_parser_rejects_a_path_outside_the_target():
+    import pytest
+
+    payload = json.dumps(
+        {
+            "results": [
+                {
+                    "check_id": "vibecheck.python.eval",
+                    "path": "/etc/passwd",
+                    "start": {"line": 1},
+                    "extra": {"message": "eval", "severity": "ERROR"},
+                }
+            ]
+        }
+    )
+
+    with pytest.raises(ValueError):
+        _parse_semgrep_output("/project", payload)

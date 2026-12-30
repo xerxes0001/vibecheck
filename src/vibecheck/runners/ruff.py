@@ -6,28 +6,42 @@ import json
 from pathlib import Path
 
 from vibecheck.masking import mask_quoted_secrets
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, relative_path, run_tool
+from vibecheck.models import (
+    Confidence,
+    Finding,
+    FindingCategory,
+    ScannerState,
+    Severity,
+)
+from vibecheck.rules import canonical_rule_id_for, category_for_rule_id
+from vibecheck.runners.base import (
+    RunnerContext,
+    ToolResult,
+    allowed_paths_for,
+    context_for_root,
+    missing_binary_result,
+    require_relative_path,
+    run_tool,
+    scanner_targets,
+)
 
-# Explicit severities for well-known rules; everything else falls back to a
-# prefix-based heuristic in _severity_for_rule.
 _RULE_SEVERITY: dict[str, Severity] = {
-    "E722": Severity.MEDIUM,
-    "E999": Severity.HIGH,
-    "F821": Severity.HIGH,
-    "F822": Severity.HIGH,
-    "F823": Severity.HIGH,
-    "F811": Severity.MEDIUM,
-    "F401": Severity.LOW,
-    "F841": Severity.LOW,
-    "S101": Severity.LOW,
-    "S105": Severity.HIGH,
-    "S106": Severity.HIGH,
-    "S107": Severity.HIGH,
-    "S608": Severity.HIGH,
+    "E722": Severity.FIX_SOON,
+    "E999": Severity.FIX_NOW,
+    "F821": Severity.FIX_NOW,
+    "F822": Severity.FIX_NOW,
+    "F823": Severity.FIX_NOW,
+    "F811": Severity.FIX_SOON,
+    "F401": Severity.MINOR,
+    "F841": Severity.MINOR,
+    "S101": Severity.MINOR,
+    "S105": Severity.FIX_NOW,
+    "S106": Severity.FIX_NOW,
+    "S107": Severity.FIX_NOW,
+    "S110": Severity.FIX_SOON,
+    "S608": Severity.FIX_NOW,
 }
 
-# (plain explanation, what could happen) for rules we can explain plainly.
 _RULE_INFO: dict[str, tuple[str, str]] = {
     "E722": (
         (
@@ -75,6 +89,10 @@ _RULE_INFO: dict[str, tuple[str, str]] = {
         "A hardcoded password or secret was assigned to a default argument.",
         "Secrets in source code leak through version control and logs.",
     ),
+    "S110": (
+        "An exception is caught and ignored instead of being handled or reported.",
+        "Bugs and failures can be swallowed silently, making problems hard to diagnose.",
+    ),
     "S608": (
         "SQL is built with string formatting or an f-string instead of query parameters.",
         "Untrusted input can change the query and expose or destroy data (SQL injection).",
@@ -88,19 +106,18 @@ def _severity_for_rule(code: str, raw_severity: object = None) -> Severity:
     if normalized in _RULE_SEVERITY:
         return _RULE_SEVERITY[normalized]
     if normalized.startswith("S"):
-        return Severity.HIGH
+        return Severity.FIX_NOW
     if normalized.startswith(("E9", "F82")):
-        return Severity.HIGH
+        return Severity.FIX_NOW
     if normalized.startswith("F"):
-        return Severity.MEDIUM
+        return Severity.FIX_SOON
     if normalized.startswith("B"):
-        return Severity.MEDIUM
+        return Severity.FIX_SOON
     if normalized.startswith(("E", "W", "I", "UP", "C4", "SIM", "RUF")):
-        return Severity.LOW
-    # Fall back to Ruff's own diagnostic level when the code is unfamiliar.
+        return Severity.MINOR
     if str(raw_severity or "").lower() == "error":
-        return Severity.MEDIUM
-    return Severity.LOW
+        return Severity.FIX_SOON
+    return Severity.MINOR
 
 
 def _explain_rule(code: str, message: str) -> tuple[str, str]:
@@ -120,27 +137,30 @@ def _parse_ruff_output(root: str | Path, stdout: str) -> list[Finding]:
         if not isinstance(diagnostic, dict):
             continue
         code = str(diagnostic.get("code") or "ruff")
-        message = mask_quoted_secrets(
-            str(diagnostic.get("message") or f"Ruff rule {code}")
-        )
+        message = mask_quoted_secrets(str(diagnostic.get("message") or f"Ruff rule {code}"))
         location = diagnostic.get("location") or {}
         line = location.get("row") if isinstance(location, dict) else None
         line_number = line if isinstance(line, int) else None
-        filename = relative_path(diagnostic.get("filename"), root)
+        filename = require_relative_path(diagnostic.get("filename"), root)
         explanation, impact = _explain_rule(code, message)
         if filename and line_number is not None:
             location_text = f"{filename}:{line_number}"
         else:
             location_text = filename or "unknown location"
+        canonical = canonical_rule_id_for("ruff", code)
+        category = (
+            category_for_rule_id(canonical) if canonical else FindingCategory.QUALITY
+        )
 
         findings.append(
             Finding(
-                id=f"ruff:{code}:{filename or 'unknown'}:{line_number or 0}",
                 tool="ruff",
                 rule=code,
+                canonical_rule_id=canonical or "",
                 title=message,
                 severity=_severity_for_rule(code, diagnostic.get("severity")),
                 confidence=Confidence.HIGH,
+                category=category,
                 file=filename,
                 line=line_number,
                 snippet="",
@@ -156,28 +176,65 @@ class RuffRunner:
     """Run Ruff's linter and convert its JSON diagnostics into findings."""
 
     name = "ruff"
+    version = "2"
+    rule_ids = (
+        "vibecheck.quality.swallowed-error",
+        "vibecheck.secrets.hardcoded",
+        "vibecheck.deploy.sql-injection",
+        "vibecheck.deploy.shell-injection",
+    )
 
-    def __init__(self, binary: str = "ruff", timeout: float = 60.0) -> None:
+    def __init__(self, binary: str = "ruff", timeout: float | None = None) -> None:
         self.binary = binary
         self.timeout = timeout
 
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        command = [
-            self.binary,
-            "check",
-            "--output-format",
-            "json",
-            "--no-cache",
-            str(root),
-        ]
-        return run_tool(
-            command,
-            lambda stdout: _parse_ruff_output(root, stdout),
-            timeout=self.timeout,
-        )
+    def applicability(self, context: RunnerContext) -> str | None:
+        return None
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
+    def run(self, context: RunnerContext) -> ToolResult:
+        missing = missing_binary_result(self.binary)
+        if missing is not None:
+            return missing
+        if not any(
+            source.path.suffix.lower() in {".py", ".pyi"}
+            for source in context.files.all_files
+        ):
+            return ToolResult(status=ScannerState.RAN)
+        config = context.config
+        with scanner_targets(
+            context, suffixes=frozenset({".py", ".pyi"})
+        ) as (cwd, targets):
+            command = [
+                self.binary,
+                "check",
+                "--output-format",
+                "json",
+                "--no-cache",
+                "--isolated",
+                *targets,
+            ]
+            return run_tool(
+                command,
+                cwd=cwd,
+                timeout=(
+                    self.timeout
+                    if self.timeout is not None
+                    else config.runner_timeout_seconds
+                ),
+                max_output_bytes=config.max_scanner_output_bytes,
+                deadline_monotonic=context.deadline_monotonic,
+                cancel_event=context.cancel_event,
+                parser=lambda data, root: _parse_ruff_output(
+                    root, data.decode("utf-8", errors="replace")
+                ),
+                allowed_paths=allowed_paths_for(context),
+            )
+
+    def run_with_status(self, target: RunnerContext | str | Path) -> ToolResult:
+        context = (
+            target if isinstance(target, RunnerContext) else context_for_root(target)
+        )
+        return self.run(context)
 
 
 ruff_runner = RuffRunner()

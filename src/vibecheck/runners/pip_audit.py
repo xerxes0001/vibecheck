@@ -11,8 +11,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, run_tool
+from vibecheck.models import (
+    Confidence,
+    Finding,
+    FindingCategory,
+    ScannerState,
+    Severity,
+)
+from vibecheck.rules import canonical_rule_id_for
+from vibecheck.runners.base import (
+    RunnerContext,
+    ToolResult,
+    allowed_paths_for,
+    context_for_root,
+    run_tool,
+)
 
 REQUIREMENTS_FILE = "requirements.txt"
 
@@ -93,12 +106,13 @@ def _parse_pip_audit_output(root: str | Path, stdout: str) -> list[Finding]:
 
             findings.append(
                 Finding(
-                    id=f"pip-audit:{advisory}:{name}:{version}",
                     tool="pip-audit",
                     rule=advisory,
+                    canonical_rule_id=canonical_rule_id_for("pip-audit", advisory) or "",
                     title=f"{name} {version} has a known vulnerability ({advisory})",
-                    severity=Severity.HIGH,
+                    severity=Severity.FIX_NOW,
                     confidence=Confidence.HIGH,
+                    category=FindingCategory.SUPPLY_CHAIN,
                     file=REQUIREMENTS_FILE,
                     line=None,
                     snippet="",
@@ -114,31 +128,39 @@ class PipAuditRunner:
     """Audit the project's declared Python packages for known vulnerabilities."""
 
     name = "pip-audit"
+    version = "1"
+    rule_ids: tuple[str, ...] = ()
+    requires_network = True
 
     def __init__(
         self,
         binary: str = "pip-audit",
         requirements: str = REQUIREMENTS_FILE,
-        timeout: float = 120.0,
+        timeout: float | None = None,
     ) -> None:
         self.binary = binary
         self.requirements = requirements
         self.timeout = timeout
 
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        requirement_file = Path(root) / self.requirements
-        if not requirement_file.is_file():
-            # Nothing declared to audit. Say so instead of reporting a clean result.
-            return ToolResult(
-                status="skipped",
-                stderr=f"no {self.requirements} in the scanned folder",
-            )
+    def applicability(self, context: RunnerContext) -> str | None:
+        if context.config.offline:
+            return "offline mode"
+        if any(
+            source.relative == self.requirements for source in context.files.all_files
+        ):
+            return None
+        return f"no {self.requirements} in the scanned folder"
 
+    def run(self, context: RunnerContext) -> ToolResult:
+        reason = self.applicability(context)
+        if reason is not None:
+            # Nothing declared to audit. Say so instead of reporting a clean result.
+            return ToolResult(status=ScannerState.SKIPPED, reason=reason)
+        config = context.config
+        requirement_file = context.root / self.requirements
         # --disable-pip keeps pip-audit from building a throwaway environment
         # and installing the project's dependencies. It audits the declared
-        # versions against the advisory database and nothing else. When it
-        # cannot do that safely it fails, and the check is reported as such
-        # rather than as a clean result.
+        # versions against the advisory database and nothing else.
         command = [
             self.binary,
             "-r",
@@ -152,12 +174,24 @@ class PipAuditRunner:
         ]
         return run_tool(
             command,
-            lambda stdout: _parse_pip_audit_output(root, stdout),
-            timeout=self.timeout,
+            cwd=context.root,
+            timeout=(
+                self.timeout if self.timeout is not None else config.runner_timeout_seconds
+            ),
+            max_output_bytes=config.max_scanner_output_bytes,
+            deadline_monotonic=context.deadline_monotonic,
+            cancel_event=context.cancel_event,
+            parser=lambda data, root: _parse_pip_audit_output(
+                root, data.decode("utf-8", errors="replace")
+            ),
+            allowed_paths=allowed_paths_for(context),
         )
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
+    def run_with_status(self, target: RunnerContext | str | Path) -> ToolResult:
+        context = (
+            target if isinstance(target, RunnerContext) else context_for_root(target)
+        )
+        return self.run(context)
 
 
 pip_audit_runner = PipAuditRunner()

@@ -1,0 +1,15 @@
+[
+  {
+    "tool": "vibecheck",
+    "rule": "hardcoded-secret",
+    "title": "Hardcoded secret",
+    "severity": "high",
+    "confidence": "high",
+    "file": "app.py",
+    "line": 2,
+    "snippet": "API_KEY = \"AKIA************B3VC\"",
+    "plain_explanation": "A credential is written directly in the code.",
+    "what_could_happen": "Anyone who can read the repository can use the key.",
+    "fix_prompt": "Load the value from an environment variable."
+  }
+]

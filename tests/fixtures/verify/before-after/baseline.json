@@ -1,0 +1,47 @@
+[
+  {
+    "tool": "vibecheck",
+    "rule": "swallowed-error",
+    "canonical_rule_id": "vibecheck.quality.swallowed-error",
+    "title": "An exception is silently swallowed",
+    "severity": "fix_soon",
+    "confidence": "high",
+    "category": "quality",
+    "file": "app.py",
+    "line": 4,
+    "snippet": "except ValueError:",
+    "plain_explanation": "Errors are ignored.",
+    "what_could_happen": "Failures become invisible.",
+    "fix_prompt": "Handle or re-raise the error."
+  },
+  {
+    "tool": "vibecheck",
+    "rule": "debug-enabled",
+    "canonical_rule_id": "vibecheck.quality.debug-enabled",
+    "title": "Debug mode is on",
+    "severity": "fix_soon",
+    "confidence": "medium",
+    "category": "quality",
+    "file": "old_issue.py",
+    "line": 1,
+    "snippet": "DEBUG = True",
+    "plain_explanation": "Debug is on.",
+    "what_could_happen": "Internal details leak.",
+    "fix_prompt": "Turn debug off."
+  },
+  {
+    "tool": "semgrep",
+    "rule": "python.eval",
+    "canonical_rule_id": "semgrep.python.eval",
+    "title": "eval() runs text as code",
+    "severity": "fix_now",
+    "confidence": "high",
+    "category": "quality",
+    "file": "worker.py",
+    "line": 2,
+    "snippet": "return eval(command)",
+    "plain_explanation": "eval runs text as code.",
+    "what_could_happen": "An attacker can run commands.",
+    "fix_prompt": "Remove eval."
+  }
+]

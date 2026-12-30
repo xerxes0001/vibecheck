@@ -1,0 +1,72 @@
+[
+  {
+    "id": "vibecheck:hardcoded-secret:config.py:3",
+    "tool": "vibecheck",
+    "rule": "hardcoded-secret",
+    "title": "A DB_PASSWORD is written into the code",
+    "severity": "critical",
+    "confidence": "high",
+    "file": "config.py",
+    "line": 3,
+    "snippet": "AKIA************B3VC",
+    "plain_explanation": "A credential is written directly in the code.",
+    "what_could_happen": "Anyone who can read the repository can use the key.",
+    "fix_prompt": "Load the value from an environment variable instead."
+  },
+  {
+    "id": "ruff:E722:app.py:12",
+    "tool": "ruff",
+    "rule": "E722",
+    "title": "Bare except",
+    "severity": "medium",
+    "confidence": "high",
+    "file": "app.py",
+    "line": 12,
+    "snippet": "",
+    "plain_explanation": "A bare except hides every error.",
+    "what_could_happen": "Real failures disappear silently.",
+    "fix_prompt": "Catch the specific exception instead."
+  },
+  {
+    "id": "ruff:F841:app.py:20",
+    "tool": "ruff",
+    "rule": "F841",
+    "title": "Unused variable",
+    "severity": "low",
+    "confidence": "medium",
+    "file": "app.py",
+    "line": 20,
+    "snippet": "",
+    "plain_explanation": "A variable is never used.",
+    "what_could_happen": "A forgotten code path hides a bug.",
+    "fix_prompt": "Remove the unused variable."
+  },
+  {
+    "id": "bandit:B105:app.py:30",
+    "tool": "bandit",
+    "rule": "B105",
+    "title": "Hardcoded password",
+    "severity": "high",
+    "confidence": "medium",
+    "file": "app.py",
+    "line": 30,
+    "snippet": "",
+    "plain_explanation": "A password literal was found.",
+    "what_could_happen": "Anyone with the code can use the password.",
+    "fix_prompt": "Read the password from the environment."
+  },
+  {
+    "id": "semgrep:python.debug-true:app.py:40",
+    "tool": "semgrep",
+    "rule": "python.debug-true",
+    "title": "Debug is on",
+    "severity": "info",
+    "confidence": "medium",
+    "file": "app.py",
+    "line": 40,
+    "snippet": "",
+    "plain_explanation": "Debug mode is enabled.",
+    "what_could_happen": "Internal errors are shown to visitors.",
+    "fix_prompt": "Turn debug off."
+  }
+]

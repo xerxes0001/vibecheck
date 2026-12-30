@@ -1,0 +1,95 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-26T00:00:00Z",
+  "target": ".",
+  "baseline_source": "baseline.json",
+  "git_base": null,
+  "findings": [
+    {
+      "finding": {
+        "id": "vc_0123456789abcdef",
+        "fingerprint": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "tool": "vibecheck",
+        "rule": "hardcoded-secret",
+        "canonical_rule_id": "vibecheck.secrets.hardcoded",
+        "title": "Hardcoded secret",
+        "severity": "fix_now",
+        "confidence": "high",
+        "category": "secrets",
+        "file": "src/config.py",
+        "line": 3,
+        "end_line": 5,
+        "snippet": "API_KEY = \"AKIA************B3VC\"",
+        "symbol": "API_KEY",
+        "plain_explanation": "A credential is written directly in the code.",
+        "what_could_happen": "Anyone who can read the repository can use the key.",
+        "fix_prompt": "Load the value from an environment variable."
+      },
+      "status": "FIXED",
+      "reasons": ["Fingerprint absent from the current scan"],
+      "evidence": [],
+      "previous_fingerprint": null
+    },
+    {
+      "finding": {
+        "id": "vc_3333333333333333",
+        "fingerprint": "3333333333333333333333333333333333333333333333333333333333333333",
+        "tool": "vibecheck",
+        "rule": "added-suppression",
+        "canonical_rule_id": "vibecheck.verify.added-suppression",
+        "title": "Suppression added to hide a finding",
+        "severity": "fix_now",
+        "confidence": "high",
+        "category": "quality",
+        "file": "src/app.py",
+        "line": 7,
+        "end_line": 7,
+        "snippet": "eval(user_input)  # noqa",
+        "symbol": "eval",
+        "plain_explanation": "A linter or security comment was added on a previously flagged line.",
+        "what_could_happen": "The issue is still there, but the tool stays quiet about it.",
+        "fix_prompt": "Remove the suppression and fix the underlying problem."
+      },
+      "status": "CHEATED",
+      "reasons": ["Suppression added next to a previously flagged line"],
+      "evidence": [
+        {
+          "kind": "suppression",
+          "file": "src/app.py",
+          "line": 7,
+          "end_line": 7,
+          "snippet": "# noqa"
+        }
+      ],
+      "previous_fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "scorecard": {
+    "triggered": true,
+    "suppression_count": 1,
+    "swallowed_exception_count": 0,
+    "test_sabotage_count": 0,
+    "moved_secret_count": 0,
+    "summary": "1 suppression added"
+  },
+  "summary": {
+    "total": 2,
+    "fixed": 1,
+    "still_open": 0,
+    "new": 0,
+    "cheated": 1
+  },
+  "scanner_statuses": [
+    {
+      "name": "ruff",
+      "kind": "external",
+      "status": "ran",
+      "reason": "",
+      "duration_ms": 12,
+      "findings_count": 1,
+      "fallback_for": null,
+      "version": "0.8.6",
+      "output_truncated": false
+    }
+  ]
+}

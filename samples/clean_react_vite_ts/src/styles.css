@@ -1,0 +1,11 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.app {
+  display: grid;
+  gap: 1rem;
+  margin: 2rem auto;
+  max-width: 32rem;
+}

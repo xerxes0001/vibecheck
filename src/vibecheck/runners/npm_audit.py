@@ -12,17 +12,30 @@ import json
 import re
 from pathlib import Path
 
-from vibecheck.models import Confidence, Finding, Severity
-from vibecheck.runners.base import ToolResult, run_tool
+from vibecheck.models import (
+    Confidence,
+    Finding,
+    FindingCategory,
+    ScannerState,
+    Severity,
+)
+from vibecheck.rules import canonical_rule_id_for
+from vibecheck.runners.base import (
+    RunnerContext,
+    ToolResult,
+    allowed_paths_for,
+    context_for_root,
+    run_tool,
+)
 
 LOCKFILE = "package-lock.json"
 
 _SEVERITY: dict[str, Severity] = {
-    "critical": Severity.CRITICAL,
-    "high": Severity.HIGH,
-    "moderate": Severity.MEDIUM,
-    "low": Severity.LOW,
-    "info": Severity.INFO,
+    "critical": Severity.FIX_NOW,
+    "high": Severity.FIX_NOW,
+    "moderate": Severity.FIX_SOON,
+    "low": Severity.MINOR,
+    "info": Severity.MINOR,
 }
 
 _GHSA = re.compile(r"(GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4})", re.IGNORECASE)
@@ -53,7 +66,7 @@ def _parse_npm_audit_output(root: str | Path, stdout: str) -> list[Finding]:
     for name, entry in vulnerabilities.items():
         if not isinstance(entry, dict):
             continue
-        severity = _SEVERITY.get(str(entry.get("severity") or ""), Severity.MEDIUM)
+        severity = _SEVERITY.get(str(entry.get("severity") or ""), Severity.FIX_SOON)
 
         fix = entry.get("fixAvailable")
         fixed_version = ""
@@ -103,13 +116,14 @@ def _parse_npm_audit_output(root: str | Path, stdout: str) -> list[Finding]:
 
             findings.append(
                 Finding(
-                    id=f"npm-audit:{advisory_id}:{name}",
                     tool="npm-audit",
                     rule=advisory_id,
+                    canonical_rule_id=canonical_rule_id_for("npm-audit", advisory_id) or "",
                     title=f"{name}: {title}",
                     severity=severity,
                     confidence=Confidence.HIGH,
-                    file="package.json",
+                    category=FindingCategory.SUPPLY_CHAIN,
+                    file=LOCKFILE,
                     line=None,
                     snippet="",
                     plain_explanation=explanation,
@@ -127,35 +141,55 @@ class NpmAuditRunner:
     """Audit a project's npm dependencies using its existing lockfile."""
 
     name = "npm-audit"
+    version = "1"
+    rule_ids: tuple[str, ...] = ()
+    requires_network = True
 
     def __init__(
         self,
         binary: str = "npm",
         lockfile: str = LOCKFILE,
-        timeout: float = 180.0,
+        timeout: float | None = None,
     ) -> None:
         self.binary = binary
         self.lockfile = lockfile
         self.timeout = timeout
 
-    def run_with_status(self, root: str | Path) -> ToolResult:
-        root_path = Path(root)
-        if not (root_path / self.lockfile).is_file():
-            return ToolResult(
-                status="skipped",
-                stderr=f"no {self.lockfile} to audit",
-            )
+    def applicability(self, context: RunnerContext) -> str | None:
+        if context.config.offline:
+            return "offline mode"
+        if any(
+            source.relative == self.lockfile for source in context.files.all_files
+        ):
+            return None
+        return f"no {self.lockfile} to audit"
 
-        command = [self.binary, "audit", "--json"]
+    def run(self, context: RunnerContext) -> ToolResult:
+        reason = self.applicability(context)
+        if reason is not None:
+            return ToolResult(status=ScannerState.SKIPPED, reason=reason)
+        config = context.config
+        command = [self.binary, "audit", "--json", "--registry=https://registry.npmjs.org/"]
         return run_tool(
             command,
-            lambda stdout: _parse_npm_audit_output(root, stdout),
-            timeout=self.timeout,
-            cwd=root_path,
+            cwd=context.root,
+            timeout=(
+                self.timeout if self.timeout is not None else config.runner_timeout_seconds
+            ),
+            max_output_bytes=config.max_scanner_output_bytes,
+            deadline_monotonic=context.deadline_monotonic,
+            cancel_event=context.cancel_event,
+            parser=lambda data, root: _parse_npm_audit_output(
+                root, data.decode("utf-8", errors="replace")
+            ),
+            allowed_paths=allowed_paths_for(context),
         )
 
-    def run(self, root: str | Path) -> list[Finding]:
-        return self.run_with_status(root).findings
+    def run_with_status(self, target: RunnerContext | str | Path) -> ToolResult:
+        context = (
+            target if isinstance(target, RunnerContext) else context_for_root(target)
+        )
+        return self.run(context)
 
 
 npm_audit_runner = NpmAuditRunner()

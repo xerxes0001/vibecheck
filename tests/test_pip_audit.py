@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from vibecheck.models import ScannerState
 from vibecheck.runners.pip_audit import PipAuditRunner, _parse_pip_audit_output
 
 ADVISORY_JSON = json.dumps(
@@ -65,8 +66,8 @@ def test_clean_project_reports_nothing(tmp_path):
 def test_skipped_without_requirements_file(tmp_path):
     result = PipAuditRunner().run_with_status(tmp_path)
 
-    assert result.status == "skipped"
-    assert result.findings == []
+    assert result.status is ScannerState.SKIPPED
+    assert result.findings == ()
 
 
 def test_missing_binary_returns_missing_status(tmp_path):
@@ -74,8 +75,8 @@ def test_missing_binary_returns_missing_status(tmp_path):
 
     result = PipAuditRunner(binary="vibecheck-pip-audit-that-does-not-exist").run_with_status(tmp_path)
 
-    assert result.status == "missing"
-    assert result.findings == []
+    assert result.status is ScannerState.MISSING
+    assert result.findings == ()
 
 
 def test_empty_output_is_not_a_clean_result(tmp_path):

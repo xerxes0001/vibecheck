@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<title>VibeCheck — live demos</title>
+<style>
+  :root { --bg:#ffffff; --fg:#101828; --muted:#475467; --card:#f9fafb; --border:#d0d5dd; --accent:#1d4ed8; }
+  html[data-theme="dark"] { --bg:#0b1220; --fg:#e5e7eb; --muted:#9ca3af; --card:#111827; --border:#374151; --accent:#93c5fd; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--fg); line-height:1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:24px; }
+  h1 { font-size: 28px; margin:0; }
+  .tag { color: var(--muted); margin: 4px 0 0; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border:1px solid var(--border);
+           background: var(--card); color: var(--fg); cursor:pointer; }
+  .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .card { background: var(--card); border:1px solid var(--border); border-radius: 12px; padding:18px; }
+  .card h2 { font-size: 18px; margin: 0 0 6px; }
+  .card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  a.cta { color: var(--accent); font-weight: 650; text-decoration:none; }
+  a.cta:hover, a.cta:focus { text-decoration: underline; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>VibeCheck</h1>
+      <p class="tag">Live interactive demos — read-only security, map &amp; interview brief</p>
+    </div>
+    <button id="theme" type="button" aria-label="Toggle dark mode">Dark mode</button>
+  </header>
+
+  <section class="grid" aria-label="Demo reports">
+    <article class="card">
+      <h2>Findings report</h2>
+      <p>Deploy readiness, severity filters and copy-fix prompts for the <code>messy_app</code> sample.</p>
+      <a class="cta" href="demo/messy-app-report.html">Open the report →</a>
+    </article>
+    <article class="card">
+      <h2>Architecture map</h2>
+      <p>RepoGraph swimlanes, risk heatmap, flow tracing and clickable node inspector.</p>
+      <a class="cta" href="demo/messy-app-map.html">Open the map →</a>
+    </article>
+    <article class="card">
+      <h2>Interview study brief</h2>
+      <p>30-second pitch, guided reading tour, flashcard deck and honest production gaps.</p>
+      <a class="cta" href="demo/messy-app-brief.html">Open the brief →</a>
+    </article>
+  </section>
+
+  <footer>
+    <p>Source &amp; docs: <a href="https://github.com/MaxwithU19/vibecheck">github.com/MaxwithU19/vibecheck</a></p>
+  </footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var button = document.getElementById("theme");
+  function apply(theme) {
+    var dark = theme === "dark";
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    button.textContent = dark ? "Light mode" : "Dark mode";
+  }
+  var stored = null;
+  try { stored = window.localStorage.getItem("vibecheck-launch-theme"); } catch (error) { stored = null; }
+  var fallback = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  apply(stored === "dark" || stored === "light" ? stored : fallback);
+  button.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    apply(next);
+    try { window.localStorage.setItem("vibecheck-launch-theme", next); } catch (error) {}
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "labels": [
+    "click n1 \"javascript:alert(1)\"",
+    "</script><script>alert(1)</script>",
+    "line one\u2028line two\u2029line three",
+    "A & B <tag> \"quoted\"",
+    "AKIA1234567890B3VC"
+  ],
+  "files": [
+    "src/evil_<img src=x onerror=alert(1)>.py",
+    "src/click n1 \"javascript:alert(1)\".ts",
+    "src/token_AKIA1234567890B3VC.py"
+  ],
+  "routes": [
+    "/api/items?token=super-secret-value-1234567890",
+    "/api/</script><script>alert(1)</script>"
+  ],
+  "env": [
+    "OPENAI_API_KEY",
+    "VITE_</script><script>alert(1)</script>"
+  ]
+}
