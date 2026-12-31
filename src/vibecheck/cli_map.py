@@ -62,14 +62,14 @@ from vibecheck.redaction import redact_text
     "mermaid_max_nodes",
     type=int,
     default=None,
-    help="Explicit full-node Mermaid cap (bypasses the default line budget).",
+    help="Show up to N individual Mermaid nodes, overriding --detail and the line budget.",
 )
 @click.option(
     "--detail",
     type=click.Choice(["auto", "clustered", "full"]),
     default="auto",
     show_default=True,
-    help="Node detail level for the HTML map.",
+    help="Node detail level for HTML and Mermaid maps.",
 )
 @click.option(
     "--lens",

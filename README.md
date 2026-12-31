@@ -163,7 +163,8 @@ vibecheck map PATH
   --open                            open the map in a browser (TTY only; implies --html)
   --json PATH                       write RepoGraph 2.1 JSON; "-" is stdout
   --mermaid PATH                    write a Mermaid flowchart; "-" is stdout
-  --detail auto|clustered|full      HTML detail level (default: auto; 40-node threshold)
+  --mermaid-max-nodes N             show up to N individual nodes, overriding --detail for Mermaid
+  --detail auto|clustered|full      HTML and Mermaid detail level (default: auto)
   --lens NAME[,NAME...]             repeatable; default: all
   --offline                         guarantee zero outbound requests
   --config PATH                     explicit TOML configuration file

@@ -42,7 +42,8 @@ vibecheck map PATH
   --open                            open the HTML map in a browser; implies --html without --out
   --json PATH                       write RepoGraph 2.1 JSON; "-" is stdout
   --mermaid PATH                    write a Mermaid flowchart; "-" is stdout
-  --detail auto|clustered|full      HTML detail level (default: auto)
+  --mermaid-max-nodes N             show up to N individual nodes, overriding --detail for Mermaid
+  --detail auto|clustered|full      HTML and Mermaid detail level (default: auto)
   --lens NAME[,NAME...]             repeatable; default: all
   --offline                         flag, default false; guarantees zero outbound requests
   --config PATH                     explicit TOML configuration file
@@ -65,13 +66,13 @@ vibecheck map PATH
 
 ## Detail levels
 
-`--detail` controls how much of the graph the HTML explorer renders:
+`--detail` applies to both HTML and Mermaid. Each format chooses its own `auto` view:
 
-| Value | Behavior |
-| --- | --- |
-| `auto` (default) | Full node view when the graph has 40 nodes or fewer; otherwise clustered. |
-| `clustered` | One aggregate node per directory/domain cluster with drill-down; helpful for large repositories. |
-| `full` | Render individual file and symbol nodes, capped at the HTML node limit. |
+| Value | HTML | Mermaid |
+| --- | --- | --- |
+| `auto` (default) | Full view up to 40 nodes, otherwise clustered. | Full view if the graph has at most 120 nodes and the diagram fits in 200 lines, otherwise clustered. |
+| `clustered` | Directory/domain clusters with drill-down. | Up to 24 clusters in 200 lines. |
+| `full` | Individual nodes up to the HTML limit. | Up to 120 individual nodes without the 200-line limit. |
 
 The HTML root exposes `data-detail` (requested) and `data-detail-effective` (resolved)
 so tests and tooling can verify the rendered mode.
@@ -116,15 +117,20 @@ JSON, Mermaid, HTML, or MCP output.
 
 ## Mermaid export
 
-`--mermaid PATH` renders a valid `flowchart LR` with one subgraph per layer
-(Client/UI, API & Routes, Logic & Services, Data, External, Infra):
+`--mermaid PATH` renders a `flowchart LR`. Use `--detail clustered` for an overview
+or `--mermaid-max-nodes N` for up to N individual nodes grouped by layer. The latter
+overrides `--detail` and the default node and line limits for Mermaid only. For example,
+this writes a clustered HTML map and a Mermaid diagram of up to 20 individual nodes:
 
-- Node identifiers are sequential (`n001`, `n002`, …); raw text never becomes an ID.
+```bash
+vibecheck map . --detail clustered --out map.html --mermaid map.mmd --mermaid-max-nodes 20
+```
+
+- Identifiers are sequential (`n001` for nodes, `c001` for clusters); raw text never becomes an ID.
 - Labels are sanitized: control characters and newlines collapse to spaces, quotes,
   brackets, braces, parentheses, pipes, `#`, and `;` are neutralized, text is truncated,
   and `click`, `href`, `javascript:`, `call`, and `style=` directives are never emitted.
-- Caps: 120 nodes, 24 clusters, and 48 characters per label. Truncation is recorded with
-  deterministic `%%` comments.
+- Labels are capped at 48 characters. `%%` comments report omissions.
 - Output is deterministic for the same graph and parameters.
 
 ## Interactive HTML map
