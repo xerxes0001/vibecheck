@@ -22,7 +22,7 @@ def no_external_runners(monkeypatch):
 
 
 def invoke(*args: str):
-    return CliRunner().invoke(main, list(args))
+    return CliRunner(mix_stderr=False).invoke(main, list(args))
 
 
 def test_help_lists_every_command_and_flag():
@@ -141,7 +141,7 @@ def test_explicit_output_inside_target_is_allowed_with_warning(tmp_path):
 
     assert result.exit_code == 0
     assert output.is_file()
-    assert "warning" in result.output.lower()
+    assert "warning" in result.stderr.lower()
 
 
 def test_json_dash_writes_only_json_to_stdout():
@@ -459,7 +459,7 @@ def test_html_with_json_stdout_keeps_stdout_pure_json(
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
     assert payload["schema_version"] == "2.0"
-    html_path = _html_path_from(result.output)
+    html_path = _html_path_from(result.stderr)
     assert html_path.as_posix() not in result.stdout
     assert html_path.is_file()
 

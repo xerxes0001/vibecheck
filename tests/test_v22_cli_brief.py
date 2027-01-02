@@ -77,7 +77,7 @@ def _target(tmp_path: Path) -> Path:
 
 
 def test_brief_help_exposes_exact_defaults_and_choices() -> None:
-    result = CliRunner().invoke(main, ["brief", "--help"])
+    result = CliRunner(mix_stderr=False).invoke(main, ["brief", "--help"])
 
     assert result.exit_code == 0
     for flag in (
@@ -106,7 +106,7 @@ def test_brief_help_exposes_exact_defaults_and_choices() -> None:
 
 def test_brief_json_stdout_is_pure_and_valid(tmp_path: Path, monkeypatch) -> None:
     _install_mocks(monkeypatch)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         ["brief", str(_target(tmp_path)), "--offline", "--json", "-"],
     )
@@ -132,7 +132,7 @@ def test_brief_rejects_bad_flag_combinations(tmp_path: Path, monkeypatch) -> Non
         ["--ai-max-files", "0"],
         ["--ai-max-files", "31"],
     ):
-        result = CliRunner().invoke(main, ["brief", target, *args])
+        result = CliRunner(mix_stderr=False).invoke(main, ["brief", target, *args])
         assert result.exit_code == 2, args
 
 
@@ -142,11 +142,11 @@ def test_brief_interactive_requires_tty_and_exclusive_stdout(
     _install_mocks(monkeypatch)
     target = str(_target(tmp_path))
 
-    result = CliRunner().invoke(main, ["brief", target, "--offline", "--interactive"])
+    result = CliRunner(mix_stderr=False).invoke(main, ["brief", target, "--offline", "--interactive"])
     assert result.exit_code == 2
 
     monkeypatch.setattr("vibecheck.cli._is_interactive_tty", lambda: True)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         ["brief", target, "--offline", "--interactive", "--json", "-"],
     )
@@ -165,7 +165,7 @@ def test_brief_rejects_interactive_ai_dry_run_before_coaching(
         return ("Nailed it.", "Missed it.", "Sharpen it.")
 
     monkeypatch.setattr("vibecheck.brief.ai_coach.coach_answer", fake_coach)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         [
             "brief",
@@ -191,7 +191,7 @@ def test_brief_html_writes_temp_outside_target_and_no_target_writes(
     temp_out = tmp_path / "temp-brief.html"
     monkeypatch.setattr("vibecheck.cli._temp_html_path", lambda path: temp_out)
 
-    result = CliRunner().invoke(main, ["brief", str(target), "--offline", "--html"])
+    result = CliRunner(mix_stderr=False).invoke(main, ["brief", str(target), "--offline", "--html"])
 
     assert result.exit_code == 0, result.output
     assert temp_out.is_file()
@@ -210,7 +210,7 @@ def test_brief_open_non_tty_is_noop(tmp_path: Path, monkeypatch) -> None:
         raise AssertionError("browser should not open in non-TTY mode")
 
     monkeypatch.setattr("webbrowser.open", fail_open)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main, ["brief", str(target), "--offline", "--open"]
     )
     assert result.exit_code == 0, result.output
@@ -225,7 +225,7 @@ def test_brief_temp_html_uses_brief_filename_outside_target(
     shared = tmp_path / "vibecheck-repo-abcdef123456.html"
     monkeypatch.setattr("vibecheck.cli._temp_html_path", lambda path: shared)
 
-    result = CliRunner().invoke(main, ["brief", str(target), "--offline", "--html"])
+    result = CliRunner(mix_stderr=False).invoke(main, ["brief", str(target), "--offline", "--html"])
 
     assert result.exit_code == 0, result.output
     expected = tmp_path / "vibecheck-brief-repo-abcdef123456.html"
@@ -235,7 +235,7 @@ def test_brief_temp_html_uses_brief_filename_outside_target(
 
 def test_brief_no_flags_prints_summary_and_tty_hint(tmp_path: Path, monkeypatch) -> None:
     _install_mocks(monkeypatch)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main, ["brief", str(_target(tmp_path)), "--offline"]
     )
     assert result.exit_code == 0
@@ -244,7 +244,7 @@ def test_brief_no_flags_prints_summary_and_tty_hint(tmp_path: Path, monkeypatch)
     assert "Tip:" not in result.output
 
     monkeypatch.setattr("vibecheck.cli._is_interactive_tty", lambda: True)
-    hinted = CliRunner().invoke(
+    hinted = CliRunner(mix_stderr=False).invoke(
         main, ["brief", str(_target(tmp_path)), "--offline"]
     )
     assert hinted.exit_code == 0
@@ -255,7 +255,7 @@ def test_brief_ai_dry_run_and_ai_failure_exit_zero(tmp_path: Path, monkeypatch) 
     calls = _install_mocks(monkeypatch)
     target = str(_target(tmp_path))
 
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main, ["brief", target, "--offline", "--json", "-", "--ai-dry-run"]
     )
     assert result.exit_code == 0, result.output
@@ -267,7 +267,7 @@ def test_brief_ai_dry_run_and_ai_failure_exit_zero(tmp_path: Path, monkeypatch) 
         ai_status=FixtureAIBriefStatus(requested=True, state="failed", reason="provider down"),
     )
     _install_mocks(monkeypatch, report=failed)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main, ["brief", target, "--json", "-", "--ai"]
     )
     assert result.exit_code == 0, result.output
@@ -280,7 +280,7 @@ def test_brief_ai_dry_run_does_not_construct_client_or_require_key(
 ) -> None:
     calls = _install_mocks(monkeypatch)
     monkeypatch.delenv("VIBECHECK_AI_API_KEY", raising=False)
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         ["brief", str(_target(tmp_path)), "--offline", "--ai-dry-run", "--json", "-"],
     )
@@ -298,7 +298,7 @@ def test_brief_ai_dry_run_renders_packet_in_human_mode(
         "vibecheck.ai.client.OpenAICompatibleClient",
         fail_client,
     )
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         ["brief", str(_target(tmp_path)), "--offline", "--ai-dry-run"],
     )
@@ -316,7 +316,7 @@ def test_brief_mode_and_output_files(tmp_path: Path, monkeypatch) -> None:
     md_out = tmp_path / "brief.md"
     html_out = tmp_path / "brief.html"
 
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         [
             "brief",
@@ -344,7 +344,7 @@ def test_brief_mode_and_output_files(tmp_path: Path, monkeypatch) -> None:
 
 def test_brief_missing_target_returns_two(tmp_path: Path, monkeypatch) -> None:
     _install_mocks(monkeypatch)
-    result = CliRunner().invoke(main, ["brief", str(tmp_path / "missing"), "--offline"])
+    result = CliRunner(mix_stderr=False).invoke(main, ["brief", str(tmp_path / "missing"), "--offline"])
     assert result.exit_code == 2
 
 

@@ -626,7 +626,7 @@ def test_cli_dry_run_writes_no_report_and_reports_redacted_selection(tmp_path):
         f'TOKEN = "{raw_secret}"\n# TODO: wire billing webhook\n',
         encoding="utf-8",
     )
-    runner = CliRunner()
+    runner = CliRunner(mix_stderr=False)
 
     result = runner.invoke(
         cli_main,

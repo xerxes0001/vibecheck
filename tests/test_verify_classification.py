@@ -725,7 +725,7 @@ def test_verify_cli_exits_one_when_anti_cheat_triggers(tmp_path: Path) -> None:
         'password = os.environ["DB_PASSWORD"]  # noqa\n', encoding="utf-8"
     )
 
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         [
             "verify",
@@ -748,7 +748,7 @@ def test_verify_cli_json_outputs_full_report(tmp_path: Path) -> None:
         'password = os.environ["DB_PASSWORD"]  # noqa\n', encoding="utf-8"
     )
 
-    result = CliRunner().invoke(
+    result = CliRunner(mix_stderr=False).invoke(
         main,
         [
             "verify",
