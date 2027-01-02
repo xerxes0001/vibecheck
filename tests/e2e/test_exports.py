@@ -131,6 +131,8 @@ def test_html_is_self_contained_and_escapes_hostile_content(
     assert "default-src 'none'" in html
     assert "connect-src 'none'" in html
     assert "DO NOT DEPLOY — CRITICAL LEAKS" in html
+    # The payload comes from frontend/render.ts, where a TODO comment trips the
+    # placeholder-marker rule so the payload reaches the report as a rendered snippet.
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert "data-finding-id=" in html
