@@ -289,19 +289,26 @@ def _parse_unified_diff(text: str, root: Path) -> list[ChangedFile]:
                 current["old_oid"] = match.group(1)
             continue
         if line.startswith("new file mode "):
-            current["status"] = ChangeStatus.ADDED; continue
+            current["status"] = ChangeStatus.ADDED
+            continue
         if line.startswith("deleted file mode "):
-            current["status"] = ChangeStatus.DELETED; continue
+            current["status"] = ChangeStatus.DELETED
+            continue
         if line.startswith("rename from "):
-            current["status"], current["old_path"] = ChangeStatus.RENAMED, _parse_git_line_path(line[12:]); continue
+            current["status"], current["old_path"] = ChangeStatus.RENAMED, _parse_git_line_path(line[12:])
+            continue
         if line.startswith("rename to "):
-            current["status"], current["new_path"] = ChangeStatus.RENAMED, _parse_git_line_path(line[10:]); continue
+            current["status"], current["new_path"] = ChangeStatus.RENAMED, _parse_git_line_path(line[10:])
+            continue
         if line.startswith("Binary files "):
-            current["binary"] = True; continue
+            current["binary"] = True
+            continue
         if line.startswith("--- "):
-            current["old_path"] = _parse_diff_path(line[4:]); continue
+            current["old_path"] = _parse_diff_path(line[4:])
+            continue
         if line.startswith("+++ "):
-            current["new_path"] = _parse_diff_path(line[4:]); continue
+            current["new_path"] = _parse_diff_path(line[4:])
+            continue
         if line.startswith("@@ "):
             match = _HUNK_HEADER.match(line)
             if match is None:
