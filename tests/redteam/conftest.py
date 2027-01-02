@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import dataclasses
 import json
 import subprocess
@@ -23,6 +25,21 @@ class HostileV21:
     graph: object
     findings: tuple[object, ...]
     payloads: dict[str, str]
+
+
+
+def _portable_name(name: str) -> str:
+    """Keep hostile payloads in file contents, but give files names every OS accepts.
+
+    Windows cannot create a path containing <, >, :, " or |, so the same fixture
+    would raise OSError there before any assertion ran. The payloads that matter
+    are written into the file bodies below.
+    """
+    if os.name != "nt":
+        return name
+    for character in '<>:"|?*':
+        name = name.replace(character, "_")
+    return name
 
 
 def _write_hostile_repo(root: Path, payloads: dict[str, str]) -> None:
@@ -88,11 +105,11 @@ def _write_hostile_repo(root: Path, payloads: dict[str, str]) -> None:
         "}\n",
         encoding="utf-8",
     )
-    (src / payloads["file_img"].rsplit("/", 1)[1]).write_text(
+    (src / _portable_name(payloads["file_img"].rsplit("/", 1)[1])).write_text(
         f"export const markup = {json.dumps(payloads['script'])};\n",
         encoding="utf-8",
     )
-    (src / payloads["file_click"].rsplit("/", 1)[1]).write_text(
+    (src / _portable_name(payloads["file_click"].rsplit("/", 1)[1])).write_text(
         f"export const click = {json.dumps(payloads['mermaid_click'])};\n",
         encoding="utf-8",
     )
