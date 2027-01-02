@@ -237,6 +237,12 @@ class EslintRunner:
         return "no JavaScript or TypeScript files"
 
     def run(self, context: RunnerContext) -> ToolResult:
+        # Applicability comes first: a project with no JavaScript or TypeScript is
+        # skipped because there is nothing to lint, whether or not eslint happens to
+        # be installed on this machine.
+        reason = self.applicability(context)
+        if reason is not None:
+            return ToolResult(status=ScannerState.SKIPPED, reason=reason)
         missing = missing_binary_result(self.binary)
         if missing is not None:
             return missing
@@ -245,9 +251,6 @@ class EslintRunner:
                 status=ScannerState.FAILED,
                 reason="bundled eslint config is missing",
             )
-        reason = self.applicability(context)
-        if reason is not None:
-            return ToolResult(status=ScannerState.SKIPPED, reason=reason)
         if not context.files.all_files:
             return ToolResult(status=ScannerState.RAN)
         config = context.config
