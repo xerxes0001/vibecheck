@@ -1,0 +1,51 @@
+# Example workflow: copy this into a repository that should scan itself with VibeCheck.
+# It is manual-dispatch only here so the example does not add a check to this repository.
+# See docs/ci.md for the action inputs, exit codes and the PR comment recipe.
+name: VibeCheck example
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+
+jobs:
+  vibecheck:
+    name: VibeCheck scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run VibeCheck
+        uses: ./
+        with:
+          path: .
+          offline: "true"
+          fail-on: fix_now
+          sarif: ${{ runner.temp }}/vibecheck.sarif
+          report: ${{ runner.temp }}/vibecheck-report.html
+
+      - name: Render the pull request comment
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -c "import json,sys; from pathlib import Path; from vibecheck.export.markdown import render_pr_comment; from vibecheck.models import scan_report_from_dict; payload=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')); Path(sys.argv[2]).write_text(render_pr_comment(scan_report_from_dict(payload)), encoding='utf-8')" "${{ runner.temp }}/vibecheck.json" "$RUNNER_TEMP/vibecheck-comment.md"
+          gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/vibecheck-comment.md"
+
+      - name: Upload SARIF to code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/vibecheck.sarif
+
+      - name: Upload the report and the comment
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibecheck
+          path: |
+            ${{ runner.temp }}/vibecheck-report.html
+            ${{ runner.temp }}/vibecheck-comment.md
