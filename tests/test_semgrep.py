@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from vibecheck.models import ScannerState
 from vibecheck.runners.semgrep import SemgrepRunner, _parse_semgrep_output, _short_rule
 
@@ -54,6 +56,10 @@ def test_duplicate_results_collapse():
 
 
 def test_missing_bundled_config_is_reported(tmp_path):
+    from vibecheck.runners.base import resolve_binary
+
+    if resolve_binary("semgrep") is None:
+        pytest.skip("semgrep binary is not installed")
     runner = SemgrepRunner(config=tmp_path / "nope.yml")
 
     result = runner.run_with_status(tmp_path)

@@ -60,6 +60,10 @@ def test_bandit_runner_finds_findings_on_sample():
 
 
 def test_bandit_runner_returns_empty_list_on_empty_dir(tmp_path):
+    from vibecheck.runners.base import resolve_binary
+
+    if resolve_binary("bandit") is None:
+        pytest.skip("bandit binary is not installed")
     result = bandit_runner.run_with_status(tmp_path)
 
     assert result.status is ScannerState.RAN
@@ -110,6 +114,10 @@ def test_ruff_scans_only_snapshot_files(tmp_path):
 
 
 def test_bandit_isolated_from_target_config(tmp_path):
+    from vibecheck.runners.base import resolve_binary
+
+    if resolve_binary("bandit") is None:
+        pytest.skip("bandit binary is not installed")
     (tmp_path / "app.py").write_text(
         "import subprocess\nsubprocess.call('ls', shell=True)\n", encoding="utf-8"
     )
