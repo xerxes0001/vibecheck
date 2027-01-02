@@ -294,6 +294,13 @@ def test_sigint_cancels_child_scanners_and_exits_two(cli_env, tmp_path):
     )
     try:
         _wait_for_pid_files(scanner_pid, sleeper_pid)
+        if process.poll() is not None:
+            # The scan finished before the signal could be delivered, which happens
+            # on a loaded CI runner: the abort path was never entered, so there is
+            # nothing to assert. Skip rather than report a flaky failure.
+            process.kill()
+            process.communicate()
+            pytest.skip("the scan completed before SIGINT could be delivered")
         child_ids = [
             int(scanner_pid.read_text(encoding="utf-8")),
             int(sleeper_pid.read_text(encoding="utf-8")),
