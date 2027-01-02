@@ -77,7 +77,7 @@ def _read_json_object(
 ) -> Mapping[str, object] | None:
     try:
         data = json.loads(source.text)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         _add_warning(files, f"could not parse {source.relative}")
         return None
     if not isinstance(data, Mapping):

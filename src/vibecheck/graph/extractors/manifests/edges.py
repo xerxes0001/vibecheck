@@ -20,7 +20,7 @@ from vibecheck.graph.extractors.manifests.models import DependencyEdge
 def _package_lock_edges(source: SourceFile) -> list[DependencyEdge]:
     try:
         data = json.loads(source.text)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         return []
     if not isinstance(data, Mapping):
         return []

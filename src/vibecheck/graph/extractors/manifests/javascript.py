@@ -312,7 +312,7 @@ def _parse_bun_lock(files: FileIndex, source: SourceFile, direct_hints: Mapping[
         return []
     try:
         data = json.loads(cleaned)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):
         _add_warning(files, f"could not parse {source.relative}")
         return []
     if not isinstance(data, Mapping):
