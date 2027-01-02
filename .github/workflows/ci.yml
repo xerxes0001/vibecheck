@@ -59,7 +59,7 @@ jobs:
 
       - name: Scan the broken sample
         run: |
-          vibecheck scan samples/messy_app --offline --no-ai --out report.html --json
+          vibecheck scan samples/messy_app --offline --fail-on none --out report.html --json findings.json
           test -s report.html
           test -s findings.json
 
