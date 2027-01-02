@@ -67,7 +67,9 @@ def test_modified_file_reports_added_and_removed_lines(tmp_path: Path) -> None:
     assert [line.text for line in changed.removed_lines] == ["two"]
     assert [line.text for line in changed.added_lines] == ["TWO", "four"]
     assert changed.added_line_numbers == frozenset({2, 4})
-    assert changed.new_content == "one\nTWO\nthree\nfour\n"
+    # Git on Windows may hand back CRLF line endings; the diff model keeps whatever
+    # git produced, so compare with line endings normalised.
+    assert changed.new_content.replace("\r\n", "\n") == "one\nTWO\nthree\nfour\n"
 
 
 def test_added_and_deleted_files(tmp_path: Path) -> None:
@@ -245,6 +247,11 @@ def test_truncated_diff_drops_partial_final_file(
         "café.py",
         "newline\nname.py",
     ],
+)
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="Windows cannot create these names: a backslash is a separator and "
+    'quote, tab and newline characters are illegal in a path',
 )
 def test_quoted_git_paths_are_decoded_and_loaded(tmp_path: Path, name: str) -> None:
     repo = _make_repo(tmp_path, {name: "before\n"})

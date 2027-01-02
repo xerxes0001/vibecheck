@@ -679,6 +679,11 @@ def test_js_skip_after_template_literal_is_detected(tmp_path: Path) -> None:
     assert any("skip" in event.summary.lower() for event in events)
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="Windows cannot create these names: a backslash is a separator and a "
+    "quote character is illegal in a path",
+)
 @pytest.mark.parametrize("filename", ['we"ird.py', "back\\slash.py"])
 def test_suppression_associates_with_quoted_git_path(tmp_path: Path, filename: str) -> None:
     repo = _init_repo(tmp_path, {filename: "value = 1\n"})

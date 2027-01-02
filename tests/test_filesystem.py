@@ -16,6 +16,9 @@ from vibecheck.ignore import load_ignore_matcher
 OUTSIDE_CONTENT = "OUTSIDE-SECRET-BYTES"
 
 
+_HAS_MKFIFO = hasattr(os, "mkfifo")
+
+
 def make_index(root: Path, **config_overrides) -> FileIndex:
     config = load_config(root)
     if config_overrides:
@@ -66,6 +69,7 @@ def test_directory_symlink_is_not_followed(tmp_path):
     assert all(OUTSIDE_CONTENT not in source.text for source in index.all_files)
 
 
+@pytest.mark.skipif(not _HAS_MKFIFO, reason="mkfifo is POSIX only")
 def test_fifo_is_skipped_without_opening(tmp_path):
     root = tmp_path / "project"
     root.mkdir()
@@ -299,6 +303,7 @@ def test_explicit_minified_file_target_is_still_scanned(tmp_path):
     assert [source.relative for source in index.all_files] == ["app.min.js"]
 
 
+@pytest.mark.skipif(not _HAS_MKFIFO, reason="mkfifo is POSIX only")
 def test_fifo_file_target_is_rejected_without_hanging(tmp_path):
     import json
     import subprocess
