@@ -20,6 +20,8 @@ vibecheck = "vibecheck.cli:main"
 dev = [
     "pytest==8.3.4",
     "ruff==0.8.6",
+    "jsonschema==4.23.0",
+    "pyyaml==6.0.2",
 ]
 ai = []
 mcp = []
@@ -64,3 +66,9 @@ testpaths = ["tests"]
 target-version = "py311"
 line-length = 100
 exclude = ["tests/fixtures"]
+
+[tool.ruff.lint.per-file-ignores]
+# These modules install stub modules before importing the code under test, so
+# the imports below the stub call cannot move to the top of the file.
+"tests/test_v22_brief_ai.py" = ["E402"]
+"tests/test_v22_brief_interactive.py" = ["E402"]
